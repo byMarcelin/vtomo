@@ -347,7 +347,7 @@ async function ask(text,withScreen,kind='chat'){
       send('reply',{...decision.reply,kind,hadScreenshot:false});
       if(decision.reply.outfit){stopDesktopTask();await outfits.start(decision.reply.outfit);}else voice.speak(decision.reply.text,decision.reply.emotion);return {reply:decision.reply};
     }
-    if(kind==='chat'&&(taskTopic(text)||textOnlyConversation(text))){
+    if(kind==='chat'&&(taskTopic(text)&&!isDesktopRequest(text)&&!previous||textOnlyConversation(text))){
       voice.beginWaiting();const reply=await brain.ask({text,kind});voice.speak(reply.text,reply.emotion);return {reply};
     }
     if(kind==='chat'&&settings.data.desktopControl){return await desktopAgent.start(text,{withScreen,enabled:true,previous});}
@@ -659,7 +659,7 @@ app.whenReady().then(async()=>{
       }else{
         openSettings();
         for(let i=0;i<160;i++){if(await settingsWin.webContents.executeJavaScript('document.querySelectorAll("#settings-models .model-thumbnail").length===document.querySelectorAll("#settings-models .model-card").length && [...document.querySelectorAll("#settings-models .model-thumbnail")].every(i=>i.complete&&i.naturalWidth) && !document.getElementById("settings-preview-status").textContent && !document.getElementById("settings-model-preview").hidden'))break;await pause(250);}
-        await settingsWin.webContents.executeJavaScript('window.scrollTo(0,0)');await pause(250);
+        await settingsWin.webContents.executeJavaScript('document.body.scrollTop=0;document.documentElement.scrollTop=0');await pause(1200);
         const state=await settingsWin.webContents.executeJavaScript('({version:document.getElementById("app-version").textContent,thumbnails:document.querySelectorAll(".model-thumbnail").length,models:document.querySelectorAll("#settings-models .model-card").length,preview:!document.getElementById("settings-model-preview").hidden,overflow:document.documentElement.scrollWidth>innerWidth,errors:window.__marcyDiagnostics.errors,logos:[...document.querySelectorAll(".settings-brand img")].every(i=>i.complete&&i.naturalWidth>0)})');
         fs.writeFileSync(path.join(LOCAL,'settings-ui.png'),(await settingsWin.webContents.capturePage()).toPNG());
         settingsWin.setSize(760,850);await pause(500);state.narrowOverflow=await settingsWin.webContents.executeJavaScript('document.documentElement.scrollWidth>innerWidth');
@@ -673,7 +673,7 @@ app.whenReady().then(async()=>{
       for(let i=0;i<80;i++){if(await win.webContents.executeJavaScript('!document.getElementById("onboarding").hidden && !!document.querySelector(".model-card") && !document.getElementById("onboard-preview-status").textContent'))break;await new Promise(resolve=>setTimeout(resolve,500));}
       const captures=[];
       for(let step=0;step<4;step++){
-        if(step){await win.webContents.executeJavaScript('document.getElementById("onboard-next").click()');await new Promise(resolve=>setTimeout(resolve,650));}
+        if(step){await win.webContents.executeJavaScript('document.getElementById("onboard-next").click()');await new Promise(resolve=>setTimeout(resolve,1100));}
         if(step===2)await win.webContents.executeJavaScript('document.getElementById("onboard-name").value="Lumi";document.getElementById("onboard-name").dispatchEvent(new Event("input"))');
         fs.writeFileSync(path.join(LOCAL,`onboarding-${step}.png`),(await win.webContents.capturePage()).toPNG());
         captures.push(await win.webContents.executeJavaScript('({step:document.getElementById("onboarding").dataset.step,errors:window.__marcyDiagnostics.errors,preview:document.getElementById("onboard-preview-status").textContent,overflow:document.documentElement.scrollWidth>innerWidth})'));

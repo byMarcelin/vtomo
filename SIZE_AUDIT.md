@@ -2,9 +2,9 @@
 
 The original working folder contained **2.05 GB** of files. This included installed runtimes, downloaded models, caches, backups and experiments.
 
-The publishable source is about **13.6 MiB**, including the permitted core animations. Its largest file is about **0.56 MiB**. No individual source file reaches the 5 MiB guard limit.
+The publishable source is about **14.3 MiB**, including the permitted core animations. Its largest file is about **0.56 MiB**. No individual source file reaches the 5 MiB guard limit.
 
-The cleaned installed working folder was **693,280,641 bytes** at the final disk scan. Most of that is local-only data:
+The cleaned installed working folder was **693,280,641 bytes** at the earlier cleanup scan. Most of that is local-only data:
 
 | Local content | Approximate size |
 | --- | ---: |
@@ -20,4 +20,4 @@ Unused voice experiments, older voice runtimes, reference projects and diagnosti
 
 Before committing, `npm run audit:publish` checks both working files and staged blobs. It rejects files over **5 MiB**, source trees over **50 MiB**, private/generated files and recognizable credentials. The local pre-commit hook runs the same guard.
 
-For a clean shareable copy, run `npm run export:source`. Its output omits dependencies, personal characters, recordings, model weights, credentials, caches and Git history. The installed working directory is larger than this source-only export. The detailed local scan is saved in `.local/disk-size-audit.json`.
+For a clean shareable copy, run `npm run export:source`. Its output omits dependencies, personal characters, recordings, model weights, credentials, caches and Git history. The installed working directory is larger than this source-only export. Windows executables and the self-contained runtime are built into ignored `release/` and `native/publish/` folders; they are attached as release assets, never committed as source. The detailed local scan is saved in `.local/disk-size-audit.json`.

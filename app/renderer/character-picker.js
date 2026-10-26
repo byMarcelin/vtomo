@@ -1,6 +1,18 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {VRMLoaderPlugin,VRMUtils} from '@pixiv/three-vrm';
+import {ModelPortraits} from './model-portraits.js';
+import {posePreview} from './preview-pose.js';
+const portraits=new Map();let portraitQueue=Promise.resolve(),portraitRenderer;
+function thumbnail(model){
+  const key=model.path+':'+model.revision;
+  if(!portraits.has(key)){
+    const pending=portraitQueue.catch(()=>{}).then(async()=>{portraitRenderer??=new ModelPortraits();return portraitRenderer.portrait(model,{posed:true});});
+    portraits.set(key,pending);portraitQueue=pending;
+    pending.catch(()=>portraits.delete(key));
+  }
+  return portraits.get(key);
+}
 
 // This canvas contains only the character. Its portrait never includes the desktop.
 export class CharacterPreview {
@@ -19,10 +31,10 @@ export class CharacterPreview {
     const ticket=++this.sequence;this.ready=false;this.status.textContent='Bringing her into view…';
     const loader=new GLTFLoader();loader.register(parser=>new VRMLoaderPlugin(parser));
     try{const gltf=await loader.loadAsync('marcy://app/model-preview?file='+encodeURIComponent(model.path));
-      if(ticket!==this.sequence){VRMUtils.deepDispose(gltf.scene);return;}
       if(!gltf.userData.vrm){VRMUtils.deepDispose(gltf.scene);throw new Error('This file has no VRM character.');}
-      if(this.vrm){this.scene.remove(this.vrm.scene);VRMUtils.deepDispose(this.vrm.scene);}this.vrm=gltf.userData.vrm;VRMUtils.rotateVRM0(this.vrm);
-      for(const [name,z] of [['leftUpperArm',-1.16],['rightUpperArm',1.16]])this.vrm.humanoid.getNormalizedBoneNode(name)?.rotation.set(0,0,z);
+      VRMUtils.rotateVRM0(gltf.userData.vrm);await posePreview(gltf.userData.vrm,model);
+      if(ticket!==this.sequence){VRMUtils.deepDispose(gltf.scene);return;}
+      if(this.vrm){this.scene.remove(this.vrm.scene);VRMUtils.deepDispose(this.vrm.scene);}this.vrm=gltf.userData.vrm;
       const bounds=new THREE.Box3().setFromObject(this.vrm.scene);this.height=bounds.max.y-bounds.min.y;this.vrm.scene.position.y-=bounds.min.y;this.scene.add(this.vrm.scene);this.fit();this.ready=true;this.status.textContent='';
     }catch(error){if(ticket===this.sequence){this.status.textContent=error.message;throw error;}}
   }
@@ -36,7 +48,8 @@ export function renderModelGrid(container,models,selected,onSelect){
   for(const [index,model] of models.entries()){
     const button=document.createElement('button');button.type='button';button.className='model-card'+(model.path===selected?' selected':'');button.setAttribute('aria-pressed',String(model.path===selected));
     const art=document.createElement('span');art.className='model-art';art.style.setProperty('--model-hue',String(260+index*28%95));
-    const glyph=document.createElement('span');glyph.textContent='✧';art.append(glyph);
+    const loading=document.createElement('span');loading.className='model-loading';loading.textContent='Loading preview';art.append(loading);
+    void thumbnail(model).then(source=>{if(!button.isConnected)return;const image=document.createElement('img');image.src=source;image.alt='';image.className='model-thumbnail';art.replaceChildren(image);}).catch(()=>{});
     const name=document.createElement('strong');name.textContent=model.name;
     const detail=document.createElement('small');detail.textContent=(model.active?'Current look · ':'')+(model.size/1048576).toFixed(1)+' MB';
     const check=document.createElement('span');check.className='model-check';check.textContent=model.path===selected?'✓':'↗';

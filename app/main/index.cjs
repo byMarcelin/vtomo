@@ -1,4 +1,4 @@
-const {app,BrowserWindow,ipcMain,screen,Tray,Menu,nativeImage,protocol,desktopCapturer,safeStorage,dialog,globalShortcut,session,net,clipboard}=require('electron');
+const {app,BrowserWindow,ipcMain,screen,Tray,Menu,nativeImage,protocol,desktopCapturer,safeStorage,dialog,globalShortcut,session,net,clipboard,shell}=require('electron');
 const path=require('node:path');
 const fs=require('node:fs');
 const {spawn}=require('node:child_process');
@@ -7,6 +7,8 @@ const http=require('node:http');
 const crypto=require('node:crypto');
 const {Settings}=require('./settings.cjs');
 const {Brain}=require('./brain.cjs');
+const {TaskManager,taskTopic}=require('./tasks.cjs');
+const {FocusGuard}=require('./focus-guard.cjs');
 const {textOnlyConversation,outfitTopic}=require('./character.cjs');
 const {OutfitChanger}=require('./outfit-change.cjs');
 const {MemoryManager}=require('./memory.cjs');
@@ -21,18 +23,21 @@ const {isTaskCorrection,isDesktopRequest}=require('./app-guides.cjs');
 const {windowRegion}=require('../shared/window-region.cjs');
 const {selectReaction,GazeTracker}=require('./behavior.cjs');
 const ROOT=path.resolve(__dirname,'../..');
-const LOCAL=path.join(ROOT,'.local');
+const {runtimePaths}=require('./runtime-paths.cjs');
+const runtime=runtimePaths({packaged:app.isPackaged,sourceRoot:ROOT,resourcesPath:process.resourcesPath,appData:app.getPath('appData'),testData:process.argv.includes('--package-check')?process.env.VTOMO_TEST_DATA_DIR:undefined});
+const DATA=runtime.data,LOCAL=runtime.local;
 fs.mkdirSync(LOCAL,{recursive:true});
-const qaProfile=process.argv.some(arg=>['--obs-check','--smoke-test','--pose-check','--standing-check','--walk-check','--arm-check','--wardrobe-check','--peek-check','--input-check','--agent-check','--interaction-check','--learning-check','--api-check','--onboarding-check','--personality-check'].includes(arg));
+const qaProfile=process.argv.some(arg=>['--ui-check','--package-check','--obs-check','--smoke-test','--pose-check','--standing-check','--walk-check','--arm-check','--wardrobe-check','--peek-check','--input-check','--agent-check','--interaction-check','--learning-check','--api-check','--onboarding-check','--personality-check'].includes(arg));
 app.setPath('userData',path.join(LOCAL,qaProfile?'qa-electron':'electron'));
 app.setPath('sessionData',path.join(LOCAL,qaProfile?'qa-session':'session'));
-app.setName('Companion');
+app.setName('Vtomo');
+if(process.platform==='win32')app.setAppUserModelId('io.github.bymarcelin.vtomo');
 app.commandLine.appendSwitch('autoplay-policy','no-user-gesture-required');
 if(qaProfile)app.commandLine.appendSwitch('force-renderer-accessibility','complete');
 if(qaProfile)app.commandLine.appendSwitch('enable-features','UiaProvider');
 protocol.registerSchemesAsPrivileged([{scheme:'marcy',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true}}]);
 if(!app.requestSingleInstanceLock())app.exit(0);
-let win,settingsWin,tray,settings,brain,voice,helper,editorServer,memory,models,phrases,outfits,obsSource;
+let win,settingsWin,tray,settings,brain,voice,helper,editorServer,memory,models,phrases,outfits,obsSource,tasks,focusGuard;
 let startupPromise=null,startupResult=null,startupGreeting=null,greetingSent=false,presented=false,onboardingActive=false;
 let modelObserver;const modelAnalysis={queue:new Map(),active:null};
 let lastTelemetry={},lastReaction=0,lastAmbient=Date.now(),ambientDue=Date.now()+30000,quietUntil=0,editor=null,paused=false,hidden=false,quitting=false;
@@ -104,7 +109,7 @@ async function walkAndClick(target=screen.getCursorScreenPoint(),options={}){
   if(paused||!desktopReady){send('error',{message:paused?`Resume ${settings.data.name} before sending her to click.`:`${settings.data.name} is still loading her motions.`});return;}
   if(desktopReturning&&!options.agent){send('error',{message:'Returning to the taskbar.'});return {ok:false,message:`${settings.data.name} is returning to the taskbar.`};}
   const display=screen.getDisplayNearestPoint(target),id=crypto.randomUUID();
-  const task=desktopTask={id,target,agent:!!options.agent,typeText:options.typeText,typeReplace:!!options.replace,scrollAmount:options.scrollAmount,started:Date.now(),phase:'prepare'};
+  const task=desktopTask={id,target,agent:!!options.agent,typeText:options.typeText,typeReplace:!!options.replace,scrollAmount:options.scrollAmount,guardFocus:options.guardFocus,started:Date.now(),phase:'prepare'};
   taskPassThrough();
   const completion=new Promise(resolve=>task.resolve=resolve);
   globalShortcut.register('Escape',()=>stopDesktopTask());
@@ -126,6 +131,7 @@ async function walkAndClick(target=screen.getCursorScreenPoint(),options={}){
 async function finishDesktop(id){
   const task=desktopTask;
   if(!task||task.id!==id||task.phase!=='walking')return {ok:false};
+  if(task.guardFocus&&(!settings.data.focusGuard||task.guardFocus!==JSON.stringify([lastTelemetry.focus?.pid,lastTelemetry.focus?.title]))){cancelDesktop('Focus changed. Leaving this to you.');return {ok:false};}
   task.phase='clicking';
   try{
     if(learningCheck&&task.scrollAmount!==undefined){
@@ -158,7 +164,7 @@ async function finishDesktop(id){
   }catch(error){if(desktopTask===task)cancelDesktop(error.message);return {ok:false};}
   finally{interactionHole=null;applyInteractionShape();}
 }
-function stopDesktopTask(){outfits?.cancel();desktopAgent?.cancel();brain?.cancel();cancelDesktop();send('desktop-action',{phase:'cancel',message:''});agentCursor=null;globalShortcut.unregister('Escape');}
+function stopDesktopTask(){focusGuard?.cancel();outfits?.cancel();desktopAgent?.cancel();brain?.cancel();cancelDesktop();send('desktop-action',{phase:'cancel',message:''});agentCursor=null;globalShortcut.unregister('Escape');}
 function releaseDesktop(){if(desktopTask)cancelDesktop();send('desktop-action',{phase:'release'});agentCursor=null;agentTargetWindow=null;}
 async function checkVisibleInteraction(){
   for(let attempt=0;attempt<80;attempt++){
@@ -237,7 +243,7 @@ async function executeDesktop(action,snapshot,signal){
 function createOverlay(){
   onboardingActive=!smoke&&(!settings.data.onboarded||!models.list(settings.data.avatarPath).some(m=>m.active));
   const area=screen.getPrimaryDisplay().workArea,width=Math.min(1060,area.width-60),height=Math.min(740,area.height-50);
-  win=new BrowserWindow({width:onboardingActive?width:520,height:onboardingActive?height:660,...(onboardingActive?{x:Math.round(area.x+(area.width-width)/2),y:Math.round(area.y+(area.height-height)/2),minWidth:Math.min(760,width),minHeight:Math.min(580,height)}:{}),frame:false,transparent:true,backgroundColor:onboardingActive?'#17151e':'#00000000',hasShadow:onboardingActive,resizable:onboardingActive,maximizable:false,minimizable:onboardingActive,skipTaskbar:!onboardingActive,alwaysOnTop:!onboardingActive,show:false,title:onboardingActive?'Meet your companion':settings.data.name+' — Desktop companion',webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:false}});
+  win=new BrowserWindow({icon:path.join(ROOT,'assets/brand/icon-256.png'),width:onboardingActive?width:520,height:onboardingActive?height:660,...(onboardingActive?{x:Math.round(area.x+(area.width-width)/2),y:Math.round(area.y+(area.height-height)/2),minWidth:Math.min(760,width),minHeight:Math.min(580,height)}:{}),frame:false,transparent:true,backgroundColor:onboardingActive?'#17151e':'#00000000',hasShadow:onboardingActive,resizable:onboardingActive,maximizable:false,minimizable:onboardingActive,skipTaskbar:!onboardingActive,alwaysOnTop:!onboardingActive,show:false,title:onboardingActive?'Meet your companion':settings.data.name+' — Desktop companion',webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:false}});
   if(!onboardingActive)win.setAlwaysOnTop(true,'screen-saver');win.setIgnoreMouseEvents(false);win.setContentProtection(true);
   const keepTop=setInterval(()=>{if(!onboardingActive&&!win.isDestroyed()&&win.isVisible())win.setAlwaysOnTop(true,'screen-saver');},750);
   win.on('closed',()=>clearInterval(keepTop));
@@ -254,7 +260,7 @@ function createOverlay(){
 }
 function openSettings(){
   if(settingsWin&&!settingsWin.isDestroyed()){settingsWin.show();settingsWin.focus();return;}
-  settingsWin=new BrowserWindow({width:680,height:850,minWidth:540,minHeight:620,backgroundColor:'#11131c',title:settings.data.name+' — Make yourself at home',autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
+  settingsWin=new BrowserWindow({icon:path.join(ROOT,'assets/brand/icon-256.png'),width:1060,height:850,minWidth:720,minHeight:620,backgroundColor:'#1b1423',title:settings.data.name+' — Make yourself at home',autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
   settingsWin.webContents.setWindowOpenHandler(()=>({action:'deny'}));settingsWin.loadURL('marcy://app/index.html?settings');settingsWin.on('closed',()=>settingsWin=null);
 }
 function context(){return {wpm:lastTelemetry.wpm||0,app:lastTelemetry.focus?.process||'',line:editor&&Date.now()-editor.at<5000?editor.line:undefined};}
@@ -272,9 +278,9 @@ function rebuildTray(){if(win&&!win.isDestroyed())win.webContents.setAudioMuted(
  ]));}
 function focusChat(){stopDesktopTask();hidden=false;win.show();win.focus();win.setIgnoreMouseEvents(false);send('status',{openChat:true});rebuildTray();}
 function startNative(){
-  const exe=path.join(ROOT,'native',inputCheck||agentCheck||interactionCheck||learningCheck?'bin-check':'bin','Marcy.Native.exe');
+  const exe=app.isPackaged?runtime.native:path.join(ROOT,'native',inputCheck||agentCheck||interactionCheck||learningCheck?'bin-check':'bin','Marcy.Native.exe');
   if(!fs.existsSync(exe)){send('status',{tracking:'unavailable',message:'Build the native helper to enable focus and typing tracking.'});return;}
-  helper=spawn(exe,[],{cwd:ROOT,windowsHide:true,stdio:['pipe','pipe','pipe']});
+  helper=spawn(exe,[],{cwd:DATA,windowsHide:true,stdio:['pipe','pipe','pipe']});
   helper.on('error',()=>send('status',{tracking:'unavailable'}));
   helper.stderr.on('data',data=>fs.appendFileSync(path.join(LOCAL,'native.log'),data));
   readline.createInterface({input:helper.stdout}).on('line',line=>{
@@ -328,6 +334,7 @@ async function ask(text,withScreen,kind='chat'){
   }
   const previous=kind==='chat'&&isTaskCorrection(text)&&desktopAgent?.task?.status!=='done'?desktopAgent?.task:null;
   if(kind==='chat'&&desktopAgent?.running){stopDesktopTask();await desktopAgent.done;}
+  if(focusGuard?.busy){stopDesktopTask();brain.cancel();for(let i=0;i<30&&brain.busy;i++)await new Promise(resolve=>setTimeout(resolve,50));}
   if(brain.busy)throw new Error('I’m finishing a thought. One moment!');
   quietUntil=Date.now()+45000;lastAmbient=Date.now();voice.stop();send('status',{thinking:true,capturing:withScreen});
   try{
@@ -339,7 +346,7 @@ async function ask(text,withScreen,kind='chat'){
       send('reply',{...decision.reply,kind,hadScreenshot:false});
       if(decision.reply.outfit){stopDesktopTask();await outfits.start(decision.reply.outfit);}else voice.speak(decision.reply.text,decision.reply.emotion);return {reply:decision.reply};
     }
-    if(kind==='chat'&&textOnlyConversation(text)){
+    if(kind==='chat'&&(taskTopic(text)||textOnlyConversation(text))){
       voice.beginWaiting();const reply=await brain.ask({text,kind});voice.speak(reply.text,reply.emotion);return {reply};
     }
     if(kind==='chat'&&settings.data.desktopControl){return await desktopAgent.start(text,{withScreen,enabled:true,previous});}
@@ -435,11 +442,13 @@ app.whenReady().then(async()=>{
   if(qaProfile)app.setAccessibilitySupportEnabled(true);
   session.defaultSession.setPermissionCheckHandler((_wc,permission)=>permission==='media');
   session.defaultSession.setPermissionRequestHandler((_wc,permission,cb)=>cb(permission==='media'));
+  const freshInstall=!fs.existsSync(path.join(LOCAL,'settings.json'));
   settings=new Settings(LOCAL,safeStorage,{vault:qaProfile?'credentials-qa.bin':'credentials.bin',file:process.argv.includes('--onboarding-check')?`settings-onboarding-${process.pid}.json`:qaProfile?'settings-qa.json':'settings.json'});
+  if(app.isPackaged&&freshInstall)settings.save({voiceEngine:'system'});
   if(obsCheck)settings.save({obsEnabled:true});
   obsSource=new ObsSource({directory:LOCAL,onDemand:data=>{if(win&&!win.isDestroyed())win.webContents.send('obs-demand',data);},onChange:info=>send('status',{obs:info})});
   await configureObs();
-  app.setName(settings.data.onboarded?settings.data.name:'Companion');
+  app.setName('Vtomo');
   if(process.argv.includes('--enable-voice'))settings.save({voice:true});
   const voiceArgument=process.argv.indexOf('--voice');
   if(voiceArgument>=0){const reference=process.argv[voiceArgument+1];settings.save({voice:true,voiceEngine:'pocket',voiceReference:reference&&!reference.startsWith('--')?reference:'alba'});}
@@ -475,16 +484,16 @@ app.whenReady().then(async()=>{
     }catch(error){fs.writeFileSync(path.join(LOCAL,'api-check.json'),JSON.stringify({ok:false,checkedAt,connection,error:error.message,events},null,2));}
     app.quit();return;
   }
-  voice=new Voice(ROOT,settings,send,{silent});voice.start();
-  models=new ModelLibrary(ROOT);
+  voice=new Voice(DATA,settings,send,{silent,workerRoot:runtime.workerRoot});voice.start();
+  models=new ModelLibrary(DATA);
   for(const file of ['Marcy.vrm','Marcy6.vrm']){
-    const source=path.join(ROOT,file),dest=path.join(ROOT,'models',file);
+    const source=path.join(ROOT,file),dest=path.join(DATA,'models',file);
     if(fs.existsSync(source)&&!fs.existsSync(dest))try{models.import([source]);}catch{}
   }
   if(smoke&&!settings.data.avatarPath)settings.save({name:'Preview',avatarPath:models.list()[0]?.path||''});
   // Preserve existing selections while moving legacy models into the library.
   if(settings.data.avatarPath&&!models.list(settings.data.avatarPath).some(m=>m.active)){
-    const legacy=path.resolve(ROOT,settings.data.avatarPath);
+    const legacy=path.resolve(DATA,settings.data.avatarPath);
     if(fs.existsSync(legacy))try{settings.save({avatarPath:models.import([legacy])[0]});}catch{}
   }
   protocol.handle('marcy',request=>{
@@ -494,11 +503,13 @@ app.whenReady().then(async()=>{
       try{const file=models.resolve(url.pathname==='/avatar.vrm'?settings.data.avatarPath:url.searchParams.get('file'));return new Response(fs.readFileSync(file),{headers:{'Content-Type':'model/gltf-binary','Cache-Control':'no-store'}});}catch{return new Response('Model not found',{status:404});}
     }
     if(/^\/motions\/[A-Za-z0-9_-]+\.vrma$/.test(url.pathname))map[url.pathname]=['assets'+url.pathname,'model/gltf-binary'];
+    if(/^\/brand\/(?:icon|wordmark-light|wordmark-dark)\.svg$/.test(url.pathname))map[url.pathname]=['assets'+url.pathname,'image/svg+xml'];
     const entry=map[url.pathname];if(!entry)return new Response('Not found',{status:404});
     try{return new Response(fs.readFileSync(path.resolve(ROOT,entry[0])),{headers:{'Content-Type':entry[1],'Cache-Control':'no-store'}});}catch{return new Response('File not found',{status:404});}
   });
   memory=new MemoryManager(LOCAL,qaProfile?'memories-qa.json':'memories.json');
-  brain=new Brain(settings,send,{fetcher:net.fetch.bind(net),historyFile:path.join(LOCAL,qaProfile?'chat-history-qa.json':'chat-history.json'),emotionFile:path.join(LOCAL,qaProfile?'emotions-qa.json':'emotions.json'),memory});
+  tasks=new TaskManager(LOCAL,qaProfile?'tasks-qa.json':'tasks.json');
+  brain=new Brain(settings,send,{tasks,fetcher:net.fetch.bind(net),historyFile:path.join(LOCAL,qaProfile?'chat-history-qa.json':'chat-history.json'),emotionFile:path.join(LOCAL,qaProfile?'emotions-qa.json':'emotions.json'),memory});
   brain.desktopRules=new DesktopRules(path.join(LOCAL,qaProfile?'desktop-rules-qa.json':'desktop-rules.json'));
   phrases=new PhraseBook(path.join(LOCAL,qaProfile?'phrases-qa.json':'phrases.json'));
   brain.wardrobe=()=>models.list(settings.data.avatarPath).map(({path,name,description,appearance,active,analysisReady})=>({path,name,description,appearance:analysisReady?appearance:'Awaiting a portrait of this file revision; do not guess.',active,ready:analysisReady}));
@@ -511,10 +522,14 @@ app.whenReady().then(async()=>{
     say:(reply,hadScreenshot)=>{send('reply',{...reply,kind:'desktop',hadScreenshot});if(reply.outfit){stopDesktopTask();void outfits.start(reply.outfit).catch(error=>send('error',{message:error.message}));}else voice.speak(reply.text,reply.emotion,'desktop');},
     state:state=>{send('status',{desktopTask:state});taskPassThrough();if(state.active)globalShortcut.register('Escape',stopDesktopTask);else {if(!desktopTask)globalShortcut.unregister('Escape');drainModelAnalysis();}}
   });
-  const svg=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect x="2" y="2" width="28" height="28" rx="10" fill="#b4a0ff"/><path d="M7 19V9l6 5h6l6-5v10c0 8-18 8-18 0" fill="#222033"/><circle cx="12" cy="19" r="2" fill="#e6dfff"/><circle cx="20" cy="19" r="2" fill="#e6dfff"/></svg>');
-  // A raw pixel tray icon is portable on Windows (SVG decoding is not).
-  const pixels=Buffer.alloc(32*32*4);for(let y=0;y<32;y++)for(let x=0;x<32;x++){const i=(y*32+x)*4;const inside=(x-16)**2+(y-16)**2<205;pixels[i]=inside?225:0;pixels[i+1]=inside?168:0;pixels[i+2]=inside?187:0;pixels[i+3]=inside?255:0;if((Math.abs(x-11)<2||Math.abs(x-21)<2)&&Math.abs(y-16)<3){pixels[i]=55;pixels[i+1]=42;pixels[i+2]=45;}}
-  tray=new Tray(nativeImage.createFromBitmap(pixels,{width:32,height:32}));tray.setToolTip(settings.data.name+' · right-click for settings');tray.on('double-click',focusChat);rebuildTray();
+  focusGuard=new FocusGuard({settings,tasks,
+    available:()=>!mock&&!!startupResult&&!!apiConnection?.connected&&desktopReady&&!paused&&!hidden&&!brain.busy&&!desktopAgent?.running&&!desktopTask&&!desktopReturning&&!outfits.busy&&!lastTelemetry.focus?.password&&(lastTelemetry.idleMs||0)<180000,
+    snapshot:async()=>{agentTargetWindow=null;const snapshot=await taskSnapshot();return {...snapshot,guardFocus:JSON.stringify([lastTelemetry.focus?.pid,lastTelemetry.focus?.title])};},
+    assess:input=>brain.assessFocus(input),
+    perform:async(action,snapshot,signal)=>{if(signal.aborted||!settings.data.focusGuard||snapshot.guardFocus!==JSON.stringify([lastTelemetry.focus?.pid,lastTelemetry.focus?.title]))return {ok:false};const b=snapshot.display.bounds;const abort=()=>{if(desktopTask?.guardFocus)cancelDesktop('Focus check stopped.');releaseDesktop();};signal.addEventListener('abort',abort,{once:true});try{return await walkAndClick({x:Math.round(b.x+action.x*b.width/snapshot.width),y:Math.round(b.y+action.y*b.height/snapshot.height)},{agent:true,guardFocus:snapshot.guardFocus});}finally{signal.removeEventListener('abort',abort);releaseDesktop();}},
+    say:reply=>{send('reply',{...reply,kind:'focus',hadScreenshot:true});voice.speak(reply.text,reply.emotion);},state:focus=>send('status',{focusGuard:focus})});
+  const guardTimer=setInterval(()=>void focusGuard.tick(),10000);guardTimer.unref();
+  tray=new Tray(nativeImage.createFromPath(path.join(ROOT,'assets/brand/icon-32.png')));tray.setToolTip(settings.data.name+' · Vtomo');tray.on('double-click',focusChat);rebuildTray();
   handle('ready',()=>{return {obs:obsSource.info(),needsOnboarding:!settings.data.onboarded||!models.list(settings.data.avatarPath).some(m=>m.active),voiceState:voice.state,mood:brain.emotions.snapshot(),appearance:phrases.bank?.avatarPath===settings.data.avatarPath?phrases.bank.appearance:null,settings:{...settings.public(),silent,mock},mode:'overlay',smoke,desktop:desktopLayout(),memories:memory?memory.list():[]};});
   handle('startup:prepare',wrap(async input=>{
     if(smoke)return {voiceReady:false};
@@ -528,13 +543,18 @@ app.whenReady().then(async()=>{
   }));
   handle('startup:present',()=>{presented=true;applyInteractionShape();greetWhenReady();voice.warmCommonPhrases();watchModelFolder();drainModelAnalysis();return {};});
   handle('startup:overlay',()=>{onboardingActive=false;win.setBackgroundColor('#00000000');win.setMinimumSize(1,1);win.setResizable(false);win.setMinimizable(false);win.setSkipTaskbar(true);win.setAlwaysOnTop(true,'screen-saver');dock();return desktopLayout();});
+  handle('tasks:get',()=>tasks.snapshot());
+  handle('tasks:manage',wrap(async({operation,...args})=>{focusGuard.cancel();const result=brain.applyTaskTool(operation,args);return {result,tasks:tasks.snapshot()};}));
   handle('memories:get',()=>memory?memory.list():[]);
   handle('memories:add',wrap(async text=>{const item=memory?.add(text);send('memories:updated',memory?memory.list():[]);return {ok:true,item,memories:memory?memory.list():[]};}));
+  handle('memories:update',wrap(async({id,text})=>{const item=memory.update(id,text);send('memories:updated',memory.list());return {item,memories:memory.list()};}));
   handle('memories:remove',wrap(async id=>{memory?.remove(id);send('memories:updated',memory?memory.list():[]);return {ok:true,memories:memory?memory.list():[]};}));
   handle('memories:clear',wrap(async ()=>{memory?.clear();send('memories:updated',[]);return {ok:true,memories:[]};}));
   handle('desktop:ready',()=>{desktopReady=true;desktopReturning=false;taskPassThrough();startServices();greetWhenReady();if(!desktopTask&&!desktopAgent?.running)globalShortcut.unregister('Escape');return {};});
   handle('desktop:contact',id=>finishDesktop(id));
   handle('desktop:cancel',reason=>{cancelDesktop(reason==='reach'?'I could not reach that point. Click cancelled.':reason==='target'?'That point is outside my screen. Click cancelled.':'Click cancelled.');return {};});
+  handle('app:info',()=>({name:'Vtomo',version:app.getVersion(),packaged:app.isPackaged,platform:process.platform}));
+  handle('app:models-folder',async()=>({ok:!(await shell.openPath(models.dir))}));
   handle('settings:get',()=>settings.public());
   handle('obs:info',()=>obsSource.info());
   handle('obs:copy',wrap(async()=>{const info=obsSource.info();if(!info.url)throw new Error('Enable the OBS browser source first.');clipboard.writeText(info.url);return info;}));
@@ -616,6 +636,29 @@ app.whenReady().then(async()=>{
   }
   const refreshDisplay=()=>{cancelDesktop('The display changed. Click cancelled.');dock(screen.getAllDisplays().find(d=>d.id===overlayDisplay?.id)||screen.getPrimaryDisplay());};
   screen.on('display-metrics-changed',refreshDisplay);screen.on('display-removed',refreshDisplay);
+  if(process.argv.includes('--ui-check')||process.argv.includes('--package-check'))void(async()=>{
+    const packaged=process.argv.includes('--package-check'),pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+    try{
+      for(let i=0;i<100;i++){if(await win.webContents.executeJavaScript('!!window.__marcyDiagnostics && !document.getElementById("onboarding").hidden'))break;await pause(250);}
+      if(packaged){
+        const empty=models.list().length===0;startNative();
+        for(let i=0;i<100&&!nativeInputReady;i++)await pause(150);
+        const info={packaged:app.isPackaged,version:app.getVersion(),dataOutsideInstall:!DATA.startsWith(ROOT),modelsDirectory:models.dir,emptyLibrary:empty,nativeReady:nativeInputReady,nativeExists:fs.existsSync(runtime.native),voiceEngine:settings.data.voiceEngine,workerExists:fs.existsSync(path.join(runtime.workerRoot,'app/voice/pocket_worker.py'))};
+        const branding=await win.webContents.executeJavaScript('({onboarding:!document.getElementById("onboarding").hidden,logo:[...document.querySelectorAll(".onboard-wordmark img")].every(i=>i.complete&&i.naturalWidth>0),errors:window.__marcyDiagnostics.errors})');
+        let imported=true;if(process.env.VTOMO_TEST_MODEL){const model=models.import([process.env.VTOMO_TEST_MODEL])[0];imported=!!new ModelLibrary(DATA).get(model);}
+        fs.writeFileSync(path.join(LOCAL,'package-check.json'),JSON.stringify({ok:info.packaged&&info.dataOutsideInstall&&info.emptyLibrary&&info.nativeReady&&info.workerExists&&info.voiceEngine==='system'&&branding.onboarding&&branding.logo&&!branding.errors.length&&imported,info,branding,imported},null,2));
+      }else{
+        openSettings();
+        for(let i=0;i<160;i++){if(await settingsWin.webContents.executeJavaScript('document.querySelectorAll("#settings-models .model-thumbnail").length===document.querySelectorAll("#settings-models .model-card").length && [...document.querySelectorAll("#settings-models .model-thumbnail")].every(i=>i.complete&&i.naturalWidth) && !document.getElementById("settings-preview-status").textContent && !document.getElementById("settings-model-preview").hidden'))break;await pause(250);}
+        await settingsWin.webContents.executeJavaScript('window.scrollTo(0,0)');await pause(250);
+        const state=await settingsWin.webContents.executeJavaScript('({version:document.getElementById("app-version").textContent,thumbnails:document.querySelectorAll(".model-thumbnail").length,models:document.querySelectorAll("#settings-models .model-card").length,preview:!document.getElementById("settings-model-preview").hidden,overflow:document.documentElement.scrollWidth>innerWidth,errors:window.__marcyDiagnostics.errors,logos:[...document.querySelectorAll(".settings-brand img")].every(i=>i.complete&&i.naturalWidth>0)})');
+        fs.writeFileSync(path.join(LOCAL,'settings-ui.png'),(await settingsWin.webContents.capturePage()).toPNG());
+        settingsWin.setSize(760,850);await pause(500);state.narrowOverflow=await settingsWin.webContents.executeJavaScript('document.documentElement.scrollWidth>innerWidth');
+        fs.writeFileSync(path.join(LOCAL,'settings-ui-narrow.png'),(await settingsWin.webContents.capturePage()).toPNG());
+        fs.writeFileSync(path.join(LOCAL,'ui-check.json'),JSON.stringify({ok:state.thumbnails===state.models&&state.preview&&state.logos&&!state.errors.length&&!state.overflow&&!state.narrowOverflow&&state.version==='Vtomo '+app.getVersion(),state},null,2));
+      }
+    }catch(error){fs.writeFileSync(path.join(LOCAL,packaged?'package-check.json':'ui-check.json'),JSON.stringify({ok:false,error:error.message}));}finally{app.quit();}
+  })();
   if(process.argv.includes('--onboarding-check'))void(async()=>{
     try{
       for(let i=0;i<80;i++){if(await win.webContents.executeJavaScript('!document.getElementById("onboarding").hidden && !!document.querySelector(".model-card") && !document.getElementById("onboard-preview-status").textContent'))break;await new Promise(resolve=>setTimeout(resolve,500));}

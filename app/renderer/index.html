@@ -29,25 +29,19 @@
   </section>
 </main>
 <main id="settings-page" hidden>
-  <header class="settings-header">
-    <div class="monogram"><span id="name-initial">✦</span></div>
-    <div>
-      <div class="eyebrow" id="settings-identity">YOUR DESKTOP GIRLFRIEND</div>
-      <h1>Make yourself at home ♡</h1>
-      <p id="settings-subtitle">Her personality, her voice, your little corner.</p>
-    </div>
-  </header>
+  <div class="settings-brand"><div class="vtomo-lockup"><img src="marcy://app/brand/icon.svg" width="42" height="42" alt=""><img src="marcy://app/brand/wordmark-light.svg" width="154" height="32" alt="Vtomo"></div><span id="app-version" class="version-pill">Vtomo</span></div>
+  <header class="settings-header"><div class="monogram"><span id="name-initial"></span></div><div><div class="eyebrow" id="settings-identity">YOUR DESKTOP COMPANION</div><h1>Your little corner.</h1><p id="settings-subtitle">Their personality, voice, and favorite looks.</p></div></header>
   <section class="settings-card character-library">
-    <div class="card-heading"><h2>Her wardrobe of worlds</h2><button id="import-avatar" class="subtle-button">+ Add VRMs</button></div>
-    <p class="help"><strong id="locked-name"></strong> · Her name is permanent. Her look can change whenever you like.</p>
-    <div class="setting-row"><div><strong>Describe new looks automatically</strong><small>Watches your models folder for added or changed VRMs. Describes each look once and lets her know it is ready.</small></div><label class="switch"><input id="s-autoAnalyzeModels" type="checkbox"><span></span></label></div>
-    <p id="model-analysis-status" class="help" role="status">Uses a portrait of the model with DeepSeek. Checks once at startup, then responds to folder changes.</p>
-    <div id="settings-models" class="model-grid"></div>
-    <div id="settings-model-preview" hidden><canvas id="settings-avatar"></canvas><p id="settings-preview-status" role="status"></p><button id="use-model" class="primary-button">Use this look ↗</button>
-      <div class="outfit-fields"><label class="field">Outfit name<input id="s-outfit-name" maxlength="80" placeholder="Something she can recognize in chat"></label><label class="field">What’s special about this look?<textarea id="s-outfit-notes" rows="2" maxlength="800" placeholder="Cozy pajamas, her going-out look, favorite colors…"></textarea></label><button id="save-outfit" class="subtle-button">Save outfit details</button></div>
-    </div>
-    <p id="character-description" class="help"></p>
+    <div class="card-heading"><div><div class="eyebrow">YOUR LITTLE COLLECTION</div><h2>A look for every mood.</h2></div><button id="import-avatar" class="subtle-button">＋ Add a VRM</button></div>
+    <p class="help"><strong id="locked-name"></strong> · One companion. Different VRM models. The same name.</p>
+    <div class="wardrobe-layout"><div class="wardrobe-collection"><div id="settings-models" class="model-grid"></div><button id="open-models-folder" class="subtle-button folder-button">Open models folder ↗</button><p class="help">Each look is a complete VRM model. Switch here or ask in chat.</p></div>
+    <div id="settings-model-preview" hidden><div class="wardrobe-preview-stage"><span class="preview-eyebrow">A LITTLE CHANGE OF LOOK</span><canvas id="settings-avatar"></canvas><p id="settings-preview-status" role="status"></p></div><button id="use-model" class="primary-button">Use this model ↗</button><p id="character-description" class="help"></p>
+      <details class="outfit-details"><summary>Name &amp; details</summary><div class="outfit-fields"><label class="field">Look name<input id="s-outfit-name" maxlength="80" placeholder="A name they can recognize in chat"></label><label class="field">Notes<textarea id="s-outfit-notes" rows="2" maxlength="800" placeholder="Favorite colors, when to wear this look…"></textarea></label><button id="save-outfit" class="subtle-button">Save details</button></div></details>
+    </div></div>
+    <details class="library-options"><summary>Model descriptions</summary><div class="setting-row"><div><strong>Describe new models automatically</strong><small>Watch the models folder and describe added or changed VRMs once.</small></div><label class="switch"><input id="s-autoAnalyzeModels" type="checkbox"><span></span></label></div><p id="model-analysis-status" class="help" role="status">Uses a rendered portrait with DeepSeek. Watches for changes after the startup check.</p></details>
   </section>
+  <section class="settings-card tasks-card"><div class="card-heading"><div><div class="eyebrow">ONE SMALL THING AT A TIME</div><h2>Tasks &amp; focus.</h2></div><button id="pause-focus" class="subtle-button">Pause focus</button></div><p class="help">Tell them what you’re working on, or add it here. Tell them when it’s done for a little celebration.</p><div id="task-list"></div><form id="task-form"><div class="task-add-fields"><input id="task-title" maxlength="240" placeholder="What are you working on?" aria-label="Task title" required><input id="task-work-app" maxlength="120" placeholder="Work app or project (optional)" aria-label="Work app or project"><button class="subtle-button" type="submit">Add task</button></div></form><div class="setting-row"><div><strong>Focus companion</strong><small>Off by default. With an active task, sends a screen view to DeepSeek every 1–3 minutes to check for distraction.</small></div><label class="switch"><input id="s-focusGuard" type="checkbox"><span></span></label></div><div class="field-grid"><label class="field">Check every<select id="s-focusGuardMinutes"><option value="1">1 minute</option><option value="2">2 minutes</option><option value="3">3 minutes</option></select></label><label class="field">If I’m clearly distracted<select id="s-focusGuardMode"><option value="remind">Just remind me</option><option value="return">Return me to my work app</option><option value="close_tab">May close the distracting tab</option></select></label></div><p class="help">Task-related videos and research are okay. Uncertain checks leave you alone. Actions need desktop control; closing applies to a clearly identified tab, never the whole browser. Esc or Stop interrupts an action.</p><p id="tasks-status" class="help" role="status">Choose a task to focus on. Focus companion is optional.</p></section>
+  <section class="settings-card memory-card"><div class="card-heading"><div><div class="eyebrow">THE LITTLE THINGS STICK</div><h2>Things to remember.</h2></div></div><p class="help">Details you share in chat can be remembered. You can change or remove them here.</p><div id="memory-list"></div><form id="memory-form" class="memory-add"><input id="memory-input" maxlength="400" placeholder="Something to remember…" aria-label="New memory"><button class="subtle-button" type="submit">Remember</button></form><p id="memory-status" class="help" role="status"></p></section>
 
   <section class="settings-card">
     <div class="card-heading"><span class="card-num">01</span><h2>Her heart &amp; personality ♡</h2></div>
@@ -110,7 +104,7 @@
 </section>
 <main id="onboarding" hidden data-step="0" aria-label="Meet your companion">
   <div class="onboard-ambient" aria-hidden="true"></div>
-  <header class="onboard-header"><a class="onboard-wordmark">a little <i>closer.</i><span>✦</span></a><button id="onboard-quit" aria-label="Close setup">×</button></header>
+  <header class="onboard-header"><a class="onboard-wordmark vtomo-lockup" aria-label="Vtomo"><img src="marcy://app/brand/icon.svg" width="38" height="38" alt=""><img src="marcy://app/brand/wordmark-light.svg" width="155" height="32" alt="Vtomo"></a><button id="onboard-quit" aria-label="Close setup">×</button></header>
   <div class="onboard-layout">
     <section class="onboard-stage" aria-label="Character preview">
       <div class="onboard-orbit orbit-one"></div><div class="onboard-orbit orbit-two"></div><span class="orbit-spark spark-one">✧</span><span class="orbit-spark spark-two">✦</span>
@@ -120,7 +114,7 @@
     <section class="onboard-content">
       <div class="onboard-progress" aria-label="Setup progress"><span class="done"></span><span></span><span></span><span></span></div>
       <div class="onboard-panel" data-onboard-step="0"><p class="onboard-kicker">01 / THE BEGINNING</p><h1>Your desktop.<br>A little more <em>alive.</em></h1><p>Someone to trade silly thoughts with. Steal a glance. Get a little too into a song.</p><p class="onboard-aside">A look you love. A name that’s hers.<br>The rest? You’ll figure out together.</p></div>
-      <div class="onboard-panel" data-onboard-step="1" hidden><p class="onboard-kicker">02 / A FIRST GLANCE</p><h1>There <em>she</em> is.</h1><p>Pick the one that feels like her.</p><div id="onboard-models" class="model-grid"></div><button id="onboard-upload" class="upload-model">＋ Add your own characters <span>VRM · choose several at once</span></button><small>Saved in your models folder. You can switch looks in Settings.</small></div>
+      <div class="onboard-panel" data-onboard-step="1" hidden><p class="onboard-kicker">02 / YOUR CHARACTER</p><h1>Who’s moving<br>in?</h1><p>Pick a VRM for your desktop companion.</p><div id="onboard-models" class="model-grid"></div><button id="onboard-upload" class="upload-model">＋ Add your own characters <span>VRM · choose several at once</span></button><small>Saved in your models folder. You can switch looks in Settings.</small></div>
       <div class="onboard-panel" data-onboard-step="2" hidden><p class="onboard-kicker">03 / SOMETHING ONLY HERS</p><h1>What’s her <em>name?</em></h1><p>The little word that makes this feel like the beginning.</p><label class="onboard-name-label" for="onboard-name">CALL HER</label><input id="onboard-name" maxlength="50" autocomplete="off" placeholder="Her name…" spellcheck="false"><p id="onboard-name-note" class="onboard-name-note"></p></div>
       <div class="onboard-panel" data-onboard-step="3" hidden><p class="onboard-kicker">04 / YOUR FIRST HELLO</p><h1>A voice.<br>A little <em>spark.</em></h1><p><strong id="onboard-summary-name">Your character</strong> is almost here.</p><div class="onboard-option"><div><strong>Hear her voice</strong><small>Local speech, ready before she says hello.</small></div><label class="switch"><input id="onboard-voice" type="checkbox" checked><span></span></label></div><label id="onboard-key-wrap" class="field">DeepSeek API key<input id="onboard-key" type="password" autocomplete="off" placeholder="Connect her conversation"></label><p class="onboard-privacy">DeepSeek receives her name and a portrait of this avatar to write her own first words and describe her look. You can connect later; she’ll stay quiet until then.</p></div>
       <p id="onboard-error" role="status"></p>

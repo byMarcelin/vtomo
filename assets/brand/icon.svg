@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Vtomo folded V mascot">
+<rect x="4" y="4" width="248" height="248" rx="57" fill="#3b2543"/>
+<path d="m112 168 64-91c10-15 24-18 38-8l12 10c14 10 15 24 4 39l-70 96c-11 15-27 17-41 6l-13-11c-12-10-7-26 6-41Z" fill="#f7b9cc"/>
+<path d="M38 70c13-10 27-9 38 5l86 107c15 17 10 32-4 43-14 11-31 10-43-5L27 111c-12-14-9-29 4-36Z" fill="#fff9f0"/>
+<ellipse cx="128" cy="181" rx="5.5" ry="10" fill="#3b2543"/><ellipse cx="151" cy="181" rx="5.5" ry="10" fill="#3b2543"/>
+</svg>

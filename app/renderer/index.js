@@ -47,7 +47,7 @@ let scrollGesture=null;
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),avatarMeshes=[];
 const diagnostics=window.__marcyDiagnostics={avatarLoaded:false,errors:[],frames:0,expressionNames:[]};
 diagnostics.annotateScreenshot=annotateScreenshot;
-const settingsKeys=['personality','ambient','ambientScreen','ambientMinutes','typingReactions','voice','voiceEngine','voiceStyle','volume','focusTracking','screenWithChat','desktopControl','scale','model','autoAnalyzeModels','obsEnabled'];
+const settingsKeys=['personality','ambient','ambientScreen','ambientMinutes','typingReactions','voice','voiceEngine','voiceStyle','volume','focusTracking','screenWithChat','desktopControl','scale','model','autoAnalyzeModels','obsEnabled','focusGuard','focusGuardMinutes','focusGuardMode'];
 
 function showBubble(text,emotion='neutral',note='',keep=false){
   clearTimeout(bubbleTimer);$('speech-text').textContent=text;$('speech-note').textContent=note;$('speech').classList.remove('hidden');
@@ -60,7 +60,7 @@ function updatePreferences(data){
   preferences={...preferences,...data};
   const name=preferences.onboarded?preferences.name:'';document.title=name||'Companion';$('speaker').textContent=name.toLocaleUpperCase();$('companion-name').textContent=name;
   $('companion').setAttribute('aria-label',`${name||'Your'} desktop companion`);$('chat-input').setAttribute('aria-label',`Message ${name||'your companion'}`);$('pose').setAttribute('aria-label',`Play with ${name||'her'}`);
-  $('settings-identity').textContent=name?`YOUR DESKTOP GIRLFRIEND · ${name.toLocaleUpperCase()}`:'YOUR DESKTOP GIRLFRIEND';$('settings-subtitle').textContent=name?`${name}’s personality, voice, and little corner of your world.`:'Her personality, her voice, your little corner.';
+  $('settings-identity').textContent=name?`YOUR DESKTOP COMPANION · ${name.toLocaleUpperCase()}`:'YOUR DESKTOP COMPANION';$('settings-subtitle').textContent=name?`${name}’s personality, voice, and little corner of your world.`:'Her personality, her voice, your little corner.';
   $('name-initial').textContent=name?Array.from(name)[0]:'✦';$('locked-name').textContent=name;$('desktop-control-label').textContent=`Let ${name||'her'} do desktop tasks`;$('hide-companion').textContent=`Bring ${name||'her'} forward`;$('quit').textContent=`Quit ${name||'companion'}`;
   $('startup-title').textContent=name?`${name} is loading.`:'One little moment.';
   if(currentPcm)currentPcm.gain.gain.value=preferences.volume;
@@ -548,6 +548,14 @@ function avatarHit(x,y){
   return raycaster.intersectObjects(avatarMeshes,false).length>0;
 }
 function bindSettings(){
+  void api.getTasks().then(renderTasks);
+  $('task-form').onsubmit=async event=>{event.preventDefault();const result=await api.manageTask({operation:'add_task',title:$('task-title').value,workApp:$('task-work-app').value});if(result.ok){$('task-title').value='';$('task-work-app').value='';renderTasks(result.tasks);}else $('tasks-status').textContent=result.error;};
+  $('pause-focus').onclick=async()=>{const result=await api.manageTask({operation:'pause_focus'});if(result.ok)renderTasks(result.tasks);};
+  for(const key of ['focusGuard','focusGuardMinutes','focusGuardMode'])$('s-'+key).onchange=async()=>{await api.saveSettings({focusGuard:$('s-focusGuard').checked,focusGuardMinutes:Number($('s-focusGuardMinutes').value),focusGuardMode:$('s-focusGuardMode').value});$('tasks-status').textContent=$('s-focusGuard').checked?'Focus companion is on for your active task.':'Focus companion is off.';};
+  void api.appInfo().then(info=>{$('app-version').textContent=`Vtomo ${info.version}`;});
+  $('open-models-folder').onclick=()=>api.openModelsFolder();
+  void api.getMemories().then(renderMemories);
+  $('memory-form').onsubmit=async event=>{event.preventDefault();const text=$('memory-input').value.trim();if(!text)return;const result=await api.addMemory(text);if(result.ok){$('memory-input').value='';renderMemories(result.memories);}else $('memory-status').textContent=result.error;};
   $('s-autoAnalyzeModels').onchange=async()=>{await api.saveSettings({autoAnalyzeModels:$('s-autoAnalyzeModels').checked});$('model-analysis-status').textContent=$('s-autoAnalyzeModels').checked?'Watching your models folder. New looks will be described automatically.':'Automatic descriptions are off.';};
   $('save-settings').onclick=async()=>{try{const patch={};for(const key of settingsKeys){const el=$('s-'+key);patch[key]=el.type==='checkbox'?el.checked:el.type==='range'||key==='ambientMinutes'?Number(el.value):el.value;}await api.saveSettings(patch);$('save-status').classList.remove('error-text');$('save-status').textContent=`${preferences.name}’s preferences are saved.`;}catch(error){errorMessage(error.message);}};
   $('save-key').onclick=async()=>{const value=$('api-key').value;if(!value)return;const result=await api.setKey(value);if(result.ok){$('api-key').value='';$('save-status').textContent='Key encrypted and saved.';}};
@@ -562,12 +570,13 @@ async function refreshSettingsModels(selected){
   const choose=async model=>{
     selectedSettingsModel=model.path;$('character-description').textContent=model.appearance||'Describing this look…';$('s-outfit-name').value=model.name;$('s-outfit-notes').value=model.description;
     renderModelGrid($('settings-models'),list,model.path,choose);$('settings-model-preview').hidden=false;settingsPreview??=new CharacterPreview($('settings-avatar'),$('settings-preview-status'));$('use-model').disabled=true;
-    try{await settingsPreview.load(model);if(selectedSettingsModel!==model.path)return;$('use-model').disabled=false;$('use-model').onclick=async()=>{const result=await api.selectModel(model.path);if(!result.ok)errorMessage(result.error);else{$('save-status').textContent='Her new look is loading.';await refreshSettingsModels();}};
+    try{await settingsPreview.load(model);if(selectedSettingsModel!==model.path)return;$('use-model').disabled=!!model.active;$('use-model').textContent=model.active?'Wearing this model':'Use this model ↗';$('use-model').onclick=async()=>{const result=await api.selectModel(model.path);if(!result.ok)errorMessage(result.error);else{$('save-status').textContent='Her new look is loading.';await refreshSettingsModels();}};
       $('save-outfit').onclick=async()=>{const result=await api.updateModel({path:model.path,name:$('s-outfit-name').value,description:$('s-outfit-notes').value});if(!result.ok)errorMessage(result.error);else{$('save-status').textContent='Outfit details saved. You can ask for it by name.';await refreshSettingsModels(model.path);}};
       if(!model.appearance){const result=await api.describeModel({path:model.path,portrait:settingsPreview.portrait()});if(selectedSettingsModel===model.path)$('character-description').textContent=result.ok?result.model.appearance:result.error;}
     }catch(error){if(selectedSettingsModel===model.path)errorMessage(error.message);}
   };
-  renderModelGrid($('settings-models'),list,selected||preferences.avatarPath,choose);if(selected){const model=list.find(m=>m.path===selected);if(model)await choose(model);}
+  selected=selected||selectedSettingsModel||preferences.avatarPath;
+  renderModelGrid($('settings-models'),list,selected,choose);if(selected){const model=list.find(m=>m.path===selected);if(model)await choose(model);}
 }
 async function completeOutfitSwap(change){
   if(change.swapping)return;change.swapping=true;
@@ -602,6 +611,22 @@ api.on('outfit-change',data=>{
     document.body.classList.add('outfit-changing');
   }else if(data.phase==='cancel'&&wardrobeChange?.id===data.id){const change=wardrobeChange;change.cancelled=true;if(!change.swapping||change.committed)change.walk.return();if(data.message)errorMessage(data.message);}
 });
+function renderTasks(state){
+  const container=$('task-list');container.replaceChildren();
+  if(!state.items.length){const empty=document.createElement('p');empty.className='help';empty.textContent='No tasks yet. “I’m working on…” is a good place to start.';container.append(empty);}
+  for(const task of state.items){const row=document.createElement('div');row.className='task-row'+(task.status==='done'?' complete':'')+(state.activeId===task.id?' focused':'');const text=document.createElement('div');const title=document.createElement('strong');title.textContent=task.title;const detail=document.createElement('small');detail.textContent=task.status==='done'?'Completed':(state.activeId===task.id?'Focusing · ':'')+(task.workApp||'Pending')+(task.dueAt?' · '+new Date(task.dueAt).toLocaleString():'');text.append(title,detail);row.append(text);
+    const action=(label,operation)=>{const button=document.createElement('button');button.type='button';button.className='subtle-button';button.textContent=label;button.onclick=async()=>{const result=await api.manageTask({operation,id:task.id});if(result.ok)renderTasks(result.tasks);else $('tasks-status').textContent=result.error;};row.append(button);};
+    if(task.status!=='done'){action(state.activeId===task.id?'Active':'Focus','focus_task');action('Done','complete_task');}action('×','remove_task');container.append(row);
+  }
+}
+api.on('tasks:updated',state=>{if(isSettings)renderTasks(state);});
+api.on('task-celebration',()=>{if(isSettings||booting)return;setTimeout(()=>{if(taskState?.busy||wardrobeChange||!poses)return;pauseDanceForConversation();setMood('happy',4500);poses.play('raise2',true);document.body.classList.add('task-celebrating');setTimeout(()=>document.body.classList.remove('task-celebrating'),4200);},350);});
+function renderMemories(list){
+  const container=$('memory-list');container.replaceChildren();
+  if(!list.length){const empty=document.createElement('p');empty.className='help memory-empty';empty.textContent='No saved memories yet. Let them happen naturally, or add one below.';container.append(empty);}
+  for(const memory of list){const row=document.createElement('div');row.className='memory-row';const input=document.createElement('input');input.value=memory.text;input.maxLength=400;input.setAttribute('aria-label','Saved memory');const save=document.createElement('button');save.type='button';save.className='subtle-button';save.textContent='Save';save.onclick=async()=>{const result=await api.updateMemory({id:memory.id,text:input.value});$('memory-status').textContent=result.ok?'Memory updated.':result.error;};const remove=document.createElement('button');remove.type='button';remove.className='memory-remove';remove.textContent='×';remove.setAttribute('aria-label','Forget this memory');remove.onclick=async()=>{const result=await api.removeMemory(memory.id);if(result.ok)renderMemories(result.memories);};row.append(input,save,remove);container.append(row);}
+}
+api.on('memories:updated',list=>{if(isSettings)renderMemories(list);});
 api.on('models-updated',model=>{if(isSettings){if(selectedSettingsModel===model.path)$('character-description').textContent=model.appearance;void refreshSettingsModels();}});
 api.on('models-changed',()=>{if(isSettings)void refreshSettingsModels();});
 api.on('model-analysis',data=>{
@@ -675,6 +700,7 @@ api.on('status',data=>{
     if(booting&&diagnostics.startupOutcome?.phraseError)$('startup-retry').click();
     else if(!booting)void api.prepareStartup({portrait:renderCharacterPortrait(),retry:true}).then(result=>{diagnostics.startupOutcome=result;if(result.ok&&!result.phraseError)return api.presentStartup();}).catch(error=>errorMessage(error.message));
   }
+  if(isSettings&&data.focusGuard)$('tasks-status').textContent=data.focusGuard.phase==='error'?data.focusGuard.message:data.focusGuard.phase==='reminded'?'A little nudge to get back to your task.':data.focusGuard.phase==='acted'?(data.focusGuard.ok?'Helped you return to your task.':'The target changed; no action completed.'):'Focus check: '+data.focusGuard.status;
   if(data.startup){$('startup-message').textContent=data.startup.message;diagnostics.startup=data.startup;}
   if(!isSettings&&data.desktopTask){
     const el=$('task-status');clearTimeout(el.hideTimer);document.body.classList.toggle('agent-active',data.desktopTask.active);
@@ -714,7 +740,7 @@ async function init(){
   else{document.body.classList.add('booting');bindOverlay();const updateLoadingShape=()=>{if(booting&&!document.body.classList.contains('onboarding-open')){const r=$('startup-screen').getBoundingClientRect();api.interactionShape([{x:r.x-10,y:r.y-10,width:r.width+20,height:r.height+20}]);}};new ResizeObserver(updateLoadingShape).observe($('startup-screen'));window.addEventListener('resize',updateLoadingShape);updateLoadingShape();}
   const result=await api.ready();desktop=result.desktop||{};updatePreferences(result.settings);voiceState=result.voiceState;baselineMood=result.mood?.emotion||'neutral';
   if(result.obs){showObsInfo(result.obs);if(!isSettings)obsExporter.demand({active:result.obs.clients>0,fps:result.obs.fps});}
-  if(isSettings){$('character-description').textContent=result.appearance||'';await refreshSettingsModels();return;}
+  if(isSettings){$('character-description').textContent=result.appearance||'';await refreshSettingsModels();window.scrollTo(0,0);return;}
   try{
     if(result.needsOnboarding&&!result.smoke){const chosen=await onboard(api,preferences);updatePreferences(chosen.settings);portraitForStartup=chosen.portrait;desktop=await api.enterOverlay();}
     document.documentElement.style.setProperty('--taskbar-inset',`${Math.max(0,(desktop.height||innerHeight)-(desktop.floor||innerHeight))}px`);

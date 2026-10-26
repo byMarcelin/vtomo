@@ -4,7 +4,7 @@ const path=require('node:path');
 const readline=require('node:readline');
 const crypto=require('node:crypto');
 class Voice {
-  constructor(root,settings,send,{silent=false}={}){this.root=root;this.settings=settings;this.send=send;this.silent=silent;this.pending=new Map();this.serial=0;this.proc=null;this.state='off';this.generation=0;this.queue=Promise.resolve();this.fillerCache=new Map();this.fillerIndex=0;this.waiting=false;}
+  constructor(root,settings,send,{silent=false,workerRoot=root}={}){this.root=root;this.workerRoot=workerRoot;this.settings=settings;this.send=send;this.silent=silent;this.pending=new Map();this.serial=0;this.proc=null;this.state='off';this.generation=0;this.queue=Promise.resolve();this.fillerCache=new Map();this.fillerIndex=0;this.waiting=false;}
   reference(){const reference=this.settings.data.voiceReference||'alba';return ['alba','marius','cosette'].includes(reference)?reference:path.resolve(this.root,reference);}
   fillerPath(text){
     let reference='';if(this.settings.data.voiceEngine==='pocket'){const file=this.reference();try{const stat=fs.statSync(file),stamp=`${file}:${stat.size}:${stat.mtimeMs}`;if(this.referenceStamp!==stamp){this.referenceStamp=stamp;this.referenceHash=crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');}reference=this.referenceHash;}catch{reference=file;}}
@@ -59,7 +59,7 @@ class Voice {
     if(!pocket&&!fs.existsSync(python)){this.state='unavailable';this.send('status',{voice:this.state});return;}
     this.state='loading';this.send('status',{voice:'loading'});
     const log=fs.openSync(path.join(this.root,'.local','voice.log'),'a');
-    const args=['-u',path.join(this.root,'app','voice',pocket?'pocket_worker.py':this.settings.data.voiceEngine==='kokoro'?'kokoro_worker.py':'companion_worker.py')];
+    const args=['-u',path.join(this.workerRoot,'app','voice',pocket?'pocket_worker.py':this.settings.data.voiceEngine==='kokoro'?'kokoro_worker.py':'companion_worker.py')];
     if(pocket){args.push('--voice',this.reference());if(runtime.config)args.push('--config',runtime.config);}
     this.proc=spawn(python,args,{cwd:this.root,windowsHide:true,stdio:['pipe','pipe',log],env:{...process.env,PYTHONUTF8:'1',PYTHONIOENCODING:'utf-8'}});
     const worker=this.proc;

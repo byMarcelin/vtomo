@@ -13,7 +13,10 @@
     "test": "node --test dev/tests/*.test.cjs",
     "check": "node --check app/main/index.cjs && node --check app/main/brain.cjs && node --check app/main/voice.cjs",
     "audit:publish": "node scripts/audit-publish.cjs",
-    "export:source": "node scripts/audit-publish.cjs --export"
+    "export:source": "node scripts/audit-publish.cjs --export",
+    "publish:native": "dotnet publish native/Marcy.Native.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false -o native/publish",
+    "pack:win": "npm run build && npm run publish:native && electron-builder --win --x64 --dir --publish never",
+    "dist:win": "npm run build && npm run publish:native && electron-builder --win --x64 --publish never"
   },
   "dependencies": {
     "@pixiv/three-vrm": "3.5.5",
@@ -22,6 +25,13 @@
   },
   "devDependencies": {
     "electron": "45.0.0",
+    "electron-builder": "26.18.0",
     "esbuild": "0.25.12"
+  },
+  "author": "Vtomo contributors",
+  "homepage": "https://github.com/byMarcelin/vtomo",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/byMarcelin/vtomo.git"
   }
 }

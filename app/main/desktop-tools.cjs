@@ -1,4 +1,5 @@
 const {parseDecision}=require('./desktop-protocol.cjs');
+const {taskTool}=require('./tasks.cjs');
 const emotion={type:'string',enum:['neutral','happy','soft','okay','amazed','confused','shocked','sad','angry']};
 const message={type:'string',description:'Your short natural spoken line. Narration does not replace executing the tool.'};
 const tool=(name,description,properties,required)=>({type:'function',function:{name,description,parameters:{type:'object',properties,required,additionalProperties:false}}});
@@ -24,7 +25,8 @@ function parseToolChoice(choice,snapshot){
   else if(name==='finish_task'){
     if(!['done','needs_input'].includes(args.status)||typeof args.evidence!=='string'||!args.evidence.trim())throw new SyntaxError('Finish needs a status and evidence.');
     data={...data,mode:args.status==='done'?'desktop':'chat',action:args.status==='done'?{kind:'done'}:null};
-  }else throw new SyntaxError('Use an available companion tool.');
+  }else if(taskTool(name))data={...data,mode:'chat',action:null};
+  else throw new SyntaxError('Use an available companion tool.');
   const decision=parseDecision(JSON.stringify(data),snapshot);
   decision.progress={plan:boundedList(args.plan),completed:boundedList(args.completed),observation:typeof args.observation==='string'?args.observation.slice(0,700):'',status:args.status||'working',evidence:typeof args.evidence==='string'?args.evidence.slice(0,700):''};
   decision.toolCall={id:call.id,type:'function',function:{name,arguments:call.function.arguments}};

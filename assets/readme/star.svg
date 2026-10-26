@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 160" role="img" aria-label="Star Vtomo on GitHub">
+<rect x="1" y="1" width="1198" height="158" rx="27" fill="#302039" stroke="#76517d"/>
+<path d="m81 43 11 23 26 4-19 18 5 26-23-12-23 12 5-26-19-18 26-4Z" fill="#f4c2d5"/>
+<text x="155" y="70" fill="#fff9f0" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="600">Make room for one little star.</text>
+<text x="155" y="106" fill="#bba5c4" font-family="Segoe UI,Arial,sans-serif" font-size="16">If Vtomo belongs in your corner, star the project on GitHub.</text>
+<rect x="941" y="48" width="208" height="64" rx="15" fill="#f2c7dd"/>
+<text x="1045" y="88" text-anchor="middle" fill="#3b2543" font-family="Segoe UI,Arial,sans-serif" font-size="18" font-weight="650">Star Vtomo ↗</text>
+</svg>

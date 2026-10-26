@@ -57,6 +57,16 @@ class MemoryManager {
     return false;
   }
 
+  update(id,text) {
+    if(typeof text!=='string'||!text.trim())throw new Error('Write a memory first.');
+    const item=this.memories.find(memory=>memory.id===id);
+    if(!item)throw new Error('That memory is no longer saved.');
+    const clean=text.replace(/^[-*•\s]+/,'').trim().slice(0,400);
+    if(!clean)throw new Error('Write a memory first.');
+    item.text=clean;
+    this.save();return item;
+  }
+
   forget(query) {
     if (typeof query !== 'string' || !query.trim()) return false;
     const q = query.trim().toLowerCase();

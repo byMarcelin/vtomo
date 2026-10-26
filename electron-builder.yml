@@ -1,0 +1,45 @@
+appId: io.github.bymarcelin.vtomo
+productName: Vtomo
+asar: true
+npmRebuild: false
+directories:
+  output: release
+  buildResources: assets/brand
+files:
+  - app/main/**
+  - app/shared/**
+  - app/obs/**
+  - dist/**
+  - '!dist/*.map'
+  - assets/brand/**
+  - assets/motions/**
+  - '!assets/motions/mate-*.vrma'
+  - '!assets/motions/mmd-*.vrma'
+  - package.json
+  - LICENSE
+extraResources:
+  - from: native/publish
+    to: native
+    filter: ['**/*', '!**/*.pdb']
+  - from: app/voice
+    to: app/voice
+    filter: ['*.py', 'requirements*.txt']
+win:
+  icon: assets/brand/vtomo.ico
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+nsis:
+  artifactName: Vtomo-${version}-Setup-${arch}.${ext}
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Vtomo
+  deleteAppDataOnUninstall: false
+portable:
+  artifactName: Vtomo-${version}-Portable-${arch}.${ext}
+publish: null

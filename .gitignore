@@ -6,6 +6,8 @@ node_modules/
 dist/
 native/bin*/
 native/obj/
+native/publish/
+release/
 **/__pycache__/
 *.py[cod]
 .venv/

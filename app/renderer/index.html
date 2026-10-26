@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' marcy:; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' marcy: blob:; worker-src 'self' blob:">
+<title>Companion</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="companion" aria-label="Desktop companion">
+  <div id="task-status" hidden role="status"><span id="task-label">Working on your request</span><button id="task-stop">Stop · Esc</button></div>
+  <div id="ground-shadow" aria-hidden="true"></div>
+  <div id="click-target" hidden aria-label="Selected click point"><span>Esc to cancel</span></div>
+  <div id="speech" class="speech hidden" role="status"><div class="speech-top"><span class="spark">✦</span><span id="speaker"></span><button id="stop" title="Stop speaking" aria-label="Stop speaking">×</button></div><p id="speech-text"></p><span id="speech-note"></span></div>
+  <div id="avatar-wrap">
+    <canvas id="avatar"></canvas>
+    <div id="loading"><span class="loading-star">✦</span><p>Getting everything ready…</p></div>
+    <div id="mood-mark" aria-hidden="true"></div>
+    <div id="music-sparks" aria-hidden="true"></div>
+  </div>
+  <section id="dock" class="dock">
+    <div class="identity"><span class="presence"></span><strong id="companion-name"></strong><span id="activity">right here with you</span><button id="settings-button" title="Settings" aria-label="Open settings">⚙</button></div>
+    <div class="walk-hint">Point + <kbd>Ctrl+Alt+Space</kbd> · walk &amp; click</div>
+    <div id="dance-count" class="dance-count" title="Counts unique dance variations actually played" hidden>Dances used: 0 / 0</div>
+    <div class="hover-controls">
+      <div class="quick-actions"><button id="look" class="look"><span>◉</span> What do you think?</button><button id="pose" aria-label="Play" title="A little reaction">✧</button><button id="dance-toggle" aria-label="Dancing Mode" title="Dance when you choose">💃</button><button id="mute" aria-label="Toggle voice" title="Toggle voice">♫</button><button id="pause" aria-label="Pause reactions" title="Pause reactions">Ⅱ</button></div>
+      <form id="chat-form"><div class="input-row"><input id="chat-input" type="text" placeholder="Psst… talk to me" maxlength="4000" autocomplete="off" aria-label="Message your companion"><button id="send" type="submit" aria-label="Send message">↑</button></div><label class="screen-toggle"><input id="screen-toggle" type="checkbox" checked><span class="toggle-dot"></span><span>Share screen with this message</span><span class="key-hint">↵</span></label></form>
+      <div class="dock-footer"><span id="tracking">Finding your focus</span><span id="wpm">0 WPM</span></div>
+    </div>
+  </section>
+</main>
+<main id="settings-page" hidden>
+  <header class="settings-header">
+    <div class="monogram"><span id="name-initial">✦</span></div>
+    <div>
+      <div class="eyebrow" id="settings-identity">YOUR DESKTOP GIRLFRIEND</div>
+      <h1>Make yourself at home ♡</h1>
+      <p id="settings-subtitle">Her personality, her voice, your little corner.</p>
+    </div>
+  </header>
+  <section class="settings-card character-library">
+    <div class="card-heading"><h2>Her wardrobe of worlds</h2><button id="import-avatar" class="subtle-button">+ Add VRMs</button></div>
+    <p class="help"><strong id="locked-name"></strong> · Her name is permanent. Her look can change whenever you like.</p>
+    <div class="setting-row"><div><strong>Describe new looks automatically</strong><small>Watches your models folder for added or changed VRMs. Describes each look once and lets her know it is ready.</small></div><label class="switch"><input id="s-autoAnalyzeModels" type="checkbox"><span></span></label></div>
+    <p id="model-analysis-status" class="help" role="status">Uses a portrait of the model with DeepSeek. Checks once at startup, then responds to folder changes.</p>
+    <div id="settings-models" class="model-grid"></div>
+    <div id="settings-model-preview" hidden><canvas id="settings-avatar"></canvas><p id="settings-preview-status" role="status"></p><button id="use-model" class="primary-button">Use this look ↗</button>
+      <div class="outfit-fields"><label class="field">Outfit name<input id="s-outfit-name" maxlength="80" placeholder="Something she can recognize in chat"></label><label class="field">What’s special about this look?<textarea id="s-outfit-notes" rows="2" maxlength="800" placeholder="Cozy pajamas, her going-out look, favorite colors…"></textarea></label><button id="save-outfit" class="subtle-button">Save outfit details</button></div>
+    </div>
+    <p id="character-description" class="help"></p>
+  </section>
+
+  <section class="settings-card">
+    <div class="card-heading"><span class="card-num">01</span><h2>Her heart &amp; personality ♡</h2></div>
+    <label class="field">What’s she like?<textarea id="s-personality" rows="3" placeholder="Cute, witty, candid girlfriend. Authentic banter, loving teasing, real moods, clever humor…"></textarea></label>
+    <div class="setting-row"><div><strong>A little company</strong><small>Cute thoughts, witty observations, and playful girlfriend banter.</small></div><label class="switch"><input id="s-ambient" type="checkbox"><span></span></label></div>
+    <div class="setting-row"><div><strong>Screen-aware company</strong><small>Look at your screen for fresh, clever, actually funny girlfriend remarks.</small></div><label class="switch"><input id="s-ambientScreen" type="checkbox"><span></span></label></div>
+    <label class="field inline">Time between thoughts <select id="s-ambientMinutes"><option value="3">About 3 minutes</option><option value="7">About 7 minutes</option><option value="15">About 15 minutes</option><option value="30">About 30 minutes</option></select></label>
+    <div class="setting-row"><div><strong>React to my typing</strong><small>Sweet expressions and encouraging little remarks as you type.</small></div><label class="switch"><input id="s-typingReactions" type="checkbox"><span></span></label></div>
+  </section>
+
+  <section class="settings-card">
+    <div class="card-heading"><span class="card-num">02</span><h2>A voice of her own ♫</h2><span id="voice-status" class="pill">LOCAL VOICE</span></div>
+    <div class="setting-row"><div><strong>Let her speak</strong><small>Replies animate her mouth as she talks.</small></div><label class="switch"><input id="s-voice" type="checkbox"><span></span></label></div>
+    <div class="field-grid"><label class="field">Voice engine<select id="s-voiceEngine"><option value="pocket">Pocket TTS · your voice, streamed</option><option value="kokoro">Kokoro 82M · previous voice</option><option value="kitten">Kitten Nano · previous voice</option><option value="system">Fast system voice · instant</option></select></label><label class="field">Her style<select id="s-voiceStyle"><option value="charming">Charming streamer</option><option value="bubbly">Bubbly anime</option><option value="soft">Soft sweetheart</option><option value="sassy">Playful &amp; sassy</option></select></label></div>
+    <label class="field inline">Volume<input id="s-volume" type="range" min="0" max="1" step="0.05"></label>
+    <p class="help">Pocket TTS uses audio_reduced_6db.wav as her reference voice. Speech starts as audio arrives and plays in order. Everything runs locally on your CPU. Style presets apply to the older voice engines.</p>
+    <button id="preview-voice" class="subtle-button">♫ Hear her voice</button>
+  </section>
+
+  <section class="settings-card">
+    <div class="card-heading"><span class="card-num">03</span><h2>Eyes on your world ✧</h2></div>
+    <div class="setting-row"><div><strong>Follow my focus</strong><small>Follow the moving mouse; start typing to return to your text caret.</small></div><label class="switch"><input id="s-focusTracking" type="checkbox"><span></span></label></div>
+    <div class="setting-row"><div><strong>Screen context in chat</strong><small>The chat toggle lets you change this for each message.</small></div><label class="switch"><input id="s-screenWithChat" type="checkbox"><span></span></label></div>
+    <p class="help">Only the “What do you think?” button and chat with screen sharing send a screenshot to DeepSeek. Random thoughts and typing reactions do not send images. Password inputs pause tracking when Windows identifies them.</p>
+    <label class="field inline">Companion size<input id="s-scale" type="range" min="0.65" max="1.5" step="0.05"></label>
+  </section>
+
+  <section class="settings-card">
+    <div class="card-heading"><span class="card-num">04</span><h2>The connection ⚡</h2><span id="connection-status" class="pill">DEEPSEEK</span></div>
+    <label class="field">DeepSeek API key<div class="secret-row"><input id="api-key" type="password" placeholder="Saved securely on this computer" autocomplete="off"><button id="save-key" class="subtle-button">Save key</button></div></label>
+    <label class="field">Model<input id="s-model" placeholder="deepseek-flash"></label>
+    <p class="help">Connects directly to api.deepseek.com using your DeepSeek key. A saved key replaces the environment key. The key is encrypted by Windows and kept out of the renderer and source code. Screenshots are sent once and aren’t saved in conversation history.</p>
+    <div class="setting-row"><div><strong id="desktop-control-label">Let her do desktop tasks</strong><small>Ask in chat. She looks again after each action. Esc or Stop ends the task.</small></div><label class="switch"><input id="s-desktopControl" type="checkbox"><span></span></label></div>
+    <p class="help">API endpoint: https://api.deepseek.com · Windows-encrypted key storage.</p>
+    <div class="shortcuts"><span>Walk to your pointer and click <kbd>Ctrl Alt Space</kbd></span><span>Talk to her <kbd>Ctrl Shift M</kbd></span><span>Ask about your screen <kbd>Ctrl Shift Space</kbd></span></div>
+  </section>
+
+  <footer class="settings-footer">
+    <span id="save-status">Made with love for your corner of the world ♡</span>
+    <button id="save-settings" class="primary-button">Save my preferences ♡ <span>↗</span></button>
+  </footer>
+  <div class="settings-bottom">
+    <button id="clear-chat">Clear conversation</button>
+    <button id="hide-companion">Bring her forward</button>
+    <button id="quit">Quit</button>
+  </div>
+</main>
+<section id="startup-screen" class="startup-screen" aria-live="polite">
+  <div class="startup-orbit"><span>✦</span></div><p class="eyebrow">A LITTLE WORLD, JUST HERE</p>
+  <h1 id="startup-title">One little moment.</h1><p id="startup-message">Getting everything ready…</p>
+  <div class="startup-track"><span></span></div><small id="startup-detail">Her voice loads before your first conversation.</small>
+  <div id="startup-actions" hidden><button id="startup-retry" class="primary-button">Try again</button><button id="startup-quiet" class="subtle-button">Continue quietly</button><button id="startup-settings" class="subtle-button">Connection settings</button></div>
+  <button id="startup-quit" class="startup-quit">Close</button>
+</section>
+<main id="onboarding" hidden data-step="0" aria-label="Meet your companion">
+  <div class="onboard-ambient" aria-hidden="true"></div>
+  <header class="onboard-header"><a class="onboard-wordmark">a little <i>closer.</i><span>✦</span></a><button id="onboard-quit" aria-label="Close setup">×</button></header>
+  <div class="onboard-layout">
+    <section class="onboard-stage" aria-label="Character preview">
+      <div class="onboard-orbit orbit-one"></div><div class="onboard-orbit orbit-two"></div><span class="orbit-spark spark-one">✧</span><span class="orbit-spark spark-two">✦</span>
+      <div class="onboard-halo"></div><canvas id="onboard-avatar"></canvas><p id="onboard-preview-status" role="status"></p>
+      <div class="onboard-stage-caption"><span class="eyebrow">YOUR SMALL, SHARED UNIVERSE</span><strong id="onboard-live-name">Someone new</strong><span>And a little less ordinary.</span></div>
+    </section>
+    <section class="onboard-content">
+      <div class="onboard-progress" aria-label="Setup progress"><span class="done"></span><span></span><span></span><span></span></div>
+      <div class="onboard-panel" data-onboard-step="0"><p class="onboard-kicker">01 / THE BEGINNING</p><h1>Your desktop.<br>A little more <em>alive.</em></h1><p>Someone to trade silly thoughts with. Steal a glance. Get a little too into a song.</p><p class="onboard-aside">A look you love. A name that’s hers.<br>The rest? You’ll figure out together.</p></div>
+      <div class="onboard-panel" data-onboard-step="1" hidden><p class="onboard-kicker">02 / A FIRST GLANCE</p><h1>There <em>she</em> is.</h1><p>Pick the one that feels like her.</p><div id="onboard-models" class="model-grid"></div><button id="onboard-upload" class="upload-model">＋ Add your own characters <span>VRM · choose several at once</span></button><small>Saved in your models folder. You can switch looks in Settings.</small></div>
+      <div class="onboard-panel" data-onboard-step="2" hidden><p class="onboard-kicker">03 / SOMETHING ONLY HERS</p><h1>What’s her <em>name?</em></h1><p>The little word that makes this feel like the beginning.</p><label class="onboard-name-label" for="onboard-name">CALL HER</label><input id="onboard-name" maxlength="50" autocomplete="off" placeholder="Her name…" spellcheck="false"><p id="onboard-name-note" class="onboard-name-note"></p></div>
+      <div class="onboard-panel" data-onboard-step="3" hidden><p class="onboard-kicker">04 / YOUR FIRST HELLO</p><h1>A voice.<br>A little <em>spark.</em></h1><p><strong id="onboard-summary-name">Your character</strong> is almost here.</p><div class="onboard-option"><div><strong>Hear her voice</strong><small>Local speech, ready before she says hello.</small></div><label class="switch"><input id="onboard-voice" type="checkbox" checked><span></span></label></div><label id="onboard-key-wrap" class="field">DeepSeek API key<input id="onboard-key" type="password" autocomplete="off" placeholder="Connect her conversation"></label><p class="onboard-privacy">DeepSeek receives her name and a portrait of this avatar to write her own first words and describe her look. You can connect later; she’ll stay quiet until then.</p></div>
+      <p id="onboard-error" role="status"></p>
+      <footer class="onboard-footer"><button id="onboard-back">← Back</button><button id="onboard-next" class="onboard-primary"><span id="onboard-next-label">Let’s meet her</span><span>↗</span></button><button id="onboard-finish" class="onboard-primary" hidden>Meet <span id="onboard-meet-name">her</span><span>↗</span></button></footer>
+    </section>
+  </div><footer class="onboard-bottom"><span>Some things start with a small hello.</span><span>Made for your little corner of the world</span></footer>
+</main>
+<script src="renderer.js"></script>
+</body></html>

@@ -1,0 +1,548 @@
+[
+  {
+    "id": "handsBehind",
+    "file": "mate-idle_10.vrma",
+    "url": "https://raw.githubusercontent.com/yw0nam/YUI/main/public/motions/idle_10.vrma",
+    "bytes": 294624,
+    "sha256": "acda73c816afb375cd98ecabc72c44b9e0ca50ab49a09f28f81872b610f85eba"
+  },
+  {
+    "id": "hairTouch",
+    "file": "mate-idle_04.vrma",
+    "url": "https://raw.githubusercontent.com/yw0nam/YUI/main/public/motions/idle_04.vrma",
+    "bytes": 304608,
+    "sha256": "eee615c0b73a7ea6dccfb002b819298707a54bf2270792acad8373810e7c9759"
+  },
+  {
+    "id": "handsOnHips",
+    "file": "mate-idle_09.vrma",
+    "url": "https://raw.githubusercontent.com/yw0nam/YUI/main/public/motions/idle_09.vrma",
+    "bytes": 269660,
+    "sha256": "33d6714e2f941ac846169edb2cebdd0d1f924f3cb9aed3264b690935eb0094f5"
+  },
+  {
+    "id": "hipRest",
+    "file": "mate-idle_12.vrma",
+    "url": "https://raw.githubusercontent.com/yw0nam/YUI/main/public/motions/idle_12.vrma",
+    "bytes": 106568,
+    "sha256": "0dee4c29ef2e5a2510912e602fa7930041776c2dfaf9b7c1b947f99f0ba13550"
+  },
+  {
+    "id": "sideLean",
+    "file": "mate-idle_13.vrma",
+    "url": "https://raw.githubusercontent.com/yw0nam/YUI/main/public/motions/idle_13.vrma",
+    "bytes": 123212,
+    "sha256": "d33ee3ccc6a08c6afd7267478f020a4bb0d75f801192780ef5ab1c18360899cb"
+  },
+  {
+    "id": "edgeLean",
+    "file": "mate-peek.vrma",
+    "url": "https://raw.githubusercontent.com/yw0nam/YUI/main/public/motions/peek.vrma",
+    "bytes": 368692,
+    "sha256": "7991e9e2bd7612905b9576deed595f9fa96b24a7c6e41d00c6158d849ce3c79a"
+  },
+  {
+    "id": "idle",
+    "file": "overte-idle.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/idle.vrma",
+    "bytes": 193244,
+    "sha256": "9563c582418bd5b51da473ea85b41722cb5304f84128935c3b570c72316c444a"
+  },
+  {
+    "id": "idle2",
+    "file": "overte-idle-2.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/idle-2.vrma",
+    "bytes": 443552,
+    "sha256": "7985c8621c2fb965b7d6f5236efa885cfa7fa92995d544f470dc0028864efa13"
+  },
+  {
+    "id": "idle3",
+    "file": "overte-idle-3.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/idle-3.vrma",
+    "bytes": 449952,
+    "sha256": "53fef1f07988adceb758ec2a9dc92ee29410698da8e1a0a49d156a662756800e"
+  },
+  {
+    "id": "idle4",
+    "file": "overte-idle-4.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/idle-4.vrma",
+    "bytes": 481812,
+    "sha256": "5d25dcdaf841c879d056f299b1dc28515da11ddf95e3d26ea24ef5419281a2da"
+  },
+  {
+    "id": "idle5",
+    "file": "overte-idle-7.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/idle-7.vrma",
+    "bytes": 492752,
+    "sha256": "a4185076435c7797d169a8e2bd8206696805c46d91d8194ecbe589cd6be24d34"
+  },
+  {
+    "id": "stretch",
+    "file": "overte-relaxed.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/relaxed.vrma",
+    "bytes": 216212,
+    "sha256": "5e3849bc677f63fb5952583c39102ffdf1adb08b32baa3e4b9de54630a3bb3b9"
+  },
+  {
+    "id": "shift",
+    "file": "overte-relaxed-2.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/relaxed-2.vrma",
+    "bytes": 150460,
+    "sha256": "e1427084fb837451d2f096845177c0af1614809bceb873c1b113b748f094b1b1"
+  },
+  {
+    "id": "fidget",
+    "file": "overte-relaxed-3.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/relaxed-3.vrma",
+    "bytes": 369276,
+    "sha256": "dcee96eeb16fd4a204488a7f5c20871ac4ddc5c82aec3bd47d462bda32668b0f"
+  },
+  {
+    "id": "talk1",
+    "file": "overte-idle-talking.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/idle-talking.vrma",
+    "bytes": 268464,
+    "sha256": "74f50c1b63bb8c2b19276dd7db26c9e8096da72acb521d4e635b059730e78bd8"
+  },
+  {
+    "id": "talk2",
+    "file": "overte-idle-talking-4.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/idle-talking-4.vrma",
+    "bytes": 375796,
+    "sha256": "36be8475c4eba974ea6da2268903cd9461536e24a7cbb98f457acc62a4098f12"
+  },
+  {
+    "id": "talk3",
+    "file": "overte-idle-talking-5.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/idle-talking-5.vrma",
+    "bytes": 586492,
+    "sha256": "911f108951fba12ea151649b7749e2cee00ab7f9384ddde8a750c441886d0b91"
+  },
+  {
+    "id": "talk4",
+    "file": "overte-idle-talking-6.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/idle-talking-6.vrma",
+    "bytes": 560376,
+    "sha256": "1648d8a03d7e563cad203fa88b80cfd7629e70292cbcc406bc730ac1ffc8bf60"
+  },
+  {
+    "id": "talk5",
+    "file": "overte-idle-talking-7.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/idle-talking-7.vrma",
+    "bytes": 495012,
+    "sha256": "b5d9605ebb566fb811b52e81fa826ad3b47601d349994540c65a33a001ed1aac"
+  },
+  {
+    "id": "nod",
+    "file": "overte-nod.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/nod.vrma",
+    "bytes": 137860,
+    "sha256": "c5f715092eacacc827b52c984ebd5c8b8d991b2e34102fbc03235b01c6bcbbe8"
+  },
+  {
+    "id": "nod2",
+    "file": "overte-nod-2.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/nod-2.vrma",
+    "bytes": 148776,
+    "sha256": "f63bf415512e740375c47306c4c0b9d921fcab64f45c80be994fe7d17dc9f4a0"
+  },
+  {
+    "id": "nod3",
+    "file": "overte-nod-3.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/nod-3.vrma",
+    "bytes": 146148,
+    "sha256": "6a0b24b783b8436f61dc66d87aaecff96b8b9226b58a20d051c4a660129a8d84"
+  },
+  {
+    "id": "nod4",
+    "file": "overte-nod-4.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/nod-4.vrma",
+    "bytes": 154328,
+    "sha256": "6e00b091e2c26c7f860f194d9931c2538ce73a5d73579aaebfdf4a06ace49bb3"
+  },
+  {
+    "id": "nod5",
+    "file": "overte-nod-5.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/nod-5.vrma",
+    "bytes": 168972,
+    "sha256": "8418b3b2147cfdb4a07a80c95977d467f74b108fe30788281b865141da5b3cad"
+  },
+  {
+    "id": "headtilt",
+    "file": "overte-neutral.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/neutral.vrma",
+    "bytes": 237868,
+    "sha256": "91642c3593383d6b8e3d7ae2e5e408abac89a2baa31d2c1a3b625a46b0ab92b6"
+  },
+  {
+    "id": "look",
+    "file": "overte-think.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/think.vrma",
+    "bytes": 142404,
+    "sha256": "e28485c2606b4b27869dee84d0a4be7cff9d6eb1a573cf1ea33b3d5a4b5aa3f9"
+  },
+  {
+    "id": "look2",
+    "file": "overte-think-2.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/think-2.vrma",
+    "bytes": 201876,
+    "sha256": "2b7d7e4cd922d9a9cdd8347b4921e57fbcccd423c315765e97c8866505c657f2"
+  },
+  {
+    "id": "no",
+    "file": "overte-shake.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/shake.vrma",
+    "bytes": 165460,
+    "sha256": "99b6349e0df9eec08c50eb2285935114692bb0d9b0e78dd9f754a6f7e5fdce23"
+  },
+  {
+    "id": "annoyed",
+    "file": "overte-angry.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/angry.vrma",
+    "bytes": 108804,
+    "sha256": "02868bf70e858854013e37bca4b945e334eddfb509a4b90c73791cf18f96f6d6"
+  },
+  {
+    "id": "headshake",
+    "file": "overte-angry-2.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/angry-2.vrma",
+    "bytes": 168008,
+    "sha256": "1e8fb16b889c9054cc44023df63932ff119a87ddab8c5e0f05378a66318b5869"
+  },
+  {
+    "id": "sad",
+    "file": "overte-sad.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/sad.vrma",
+    "bytes": 151204,
+    "sha256": "7d011478fbff385bdde6ea0314a4035740571c5fdfb9902c8799fdb8ce189626"
+  },
+  {
+    "id": "raise",
+    "file": "overte-raise-hand.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/raise-hand.vrma",
+    "bytes": 198948,
+    "sha256": "5ff6ce4aaf5bbf0afa93efbb5bbf31cff39e9a844378ac723feaefcc05235a97"
+  },
+  {
+    "id": "raise2",
+    "file": "overte-raise-hand-2.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/raise-hand-2.vrma",
+    "bytes": 230208,
+    "sha256": "418c51c387cce8691b79350264f5cdddb9fb9e287e878d910ca8aa2a9a621d1d"
+  },
+  {
+    "id": "clap",
+    "file": "overte-happy.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/happy.vrma",
+    "bytes": 207564,
+    "sha256": "55b69cf6ed4213adeba1279cb85015c136cbaa5ecefc5211f4f595fc454d6b39"
+  },
+  {
+    "id": "clap2",
+    "file": "overte-happy-2.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/happy-2.vrma",
+    "bytes": 197524,
+    "sha256": "7bc4b0a91cd1feb0afee4600d5f8d800ba3bc64c07b96ca0faf637ed6da6f9e1"
+  },
+  {
+    "id": "relax",
+    "file": "Relax.vrma",
+    "url": "https://raw.githubusercontent.com/tk256ailab/vrm-viewer/main/VRMA/Relax.vrma",
+    "bytes": 118448,
+    "sha256": "7de5b0a0e8099d0fa2b6dbdb9e04ee490a77543aa6b1be35bada146bdf43f289"
+  },
+  {
+    "id": "thinking",
+    "file": "Thinking.vrma",
+    "url": "https://raw.githubusercontent.com/tk256ailab/vrm-viewer/main/VRMA/Thinking.vrma",
+    "bytes": 118448,
+    "sha256": "0c52edd6e97bd6da23ac1f6c386b6c51bead3be4193c01ca08b39696fb3944f5"
+  },
+  {
+    "id": "blush",
+    "file": "Blush.vrma",
+    "url": "https://raw.githubusercontent.com/tk256ailab/vrm-viewer/main/VRMA/Blush.vrma",
+    "bytes": 118448,
+    "sha256": "9057f93fe8add98c781955ebc0df686bec79dbb90cc6351b092a3a4fea8e8edf"
+  },
+  {
+    "id": "surprised",
+    "file": "Surprised.vrma",
+    "url": "https://raw.githubusercontent.com/tk256ailab/vrm-viewer/main/VRMA/Surprised.vrma",
+    "bytes": 118448,
+    "sha256": "04d867433f772d660bf08bdd6057715a0f41f8d0b2365d7285eec88fc19843d9"
+  },
+  {
+    "id": "jump",
+    "file": "Jump.vrma",
+    "url": "https://raw.githubusercontent.com/tk256ailab/vrm-viewer/main/VRMA/Jump.vrma",
+    "bytes": 118448,
+    "sha256": "844e47e6f9a1166edcf2c9ce30be50405e693f59da1cf4be88ecadd6ffda667a"
+  },
+  {
+    "id": "wave",
+    "file": "Goodbye.vrma",
+    "url": "https://raw.githubusercontent.com/tk256ailab/vrm-viewer/main/VRMA/Goodbye.vrma",
+    "bytes": 118448,
+    "sha256": "6a162b83a0b9b8c1d6ee5c05adf71ccb16f012286bab1dd3b1d69f5a1d3c9fbe"
+  },
+  {
+    "id": "lookAround",
+    "file": "LookAround.vrma",
+    "url": "https://raw.githubusercontent.com/tk256ailab/vrm-viewer/main/VRMA/LookAround.vrma",
+    "bytes": 118448,
+    "sha256": "cf5c51bf07845b29c8f664cea6cf694f05f0d51fbf41a716414b656db72e411f"
+  },
+  {
+    "id": "clap3",
+    "file": "Clapping.vrma",
+    "url": "https://raw.githubusercontent.com/tk256ailab/vrm-viewer/main/VRMA/Clapping.vrma",
+    "bytes": 118448,
+    "sha256": "a4165a9ddd02fbccf527f49bce60656bf1ac601630b32d7d70509d8006912ee9"
+  },
+  {
+    "id": "sit",
+    "file": "overte-world-sit-idle.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/world-sit-idle.vrma",
+    "bytes": 220248,
+    "sha256": "086e0882a1ca3f793cd06972a2f23167e182a02ac9bb63eec1c82b382e88026a"
+  },
+  {
+    "id": "sit2",
+    "file": "overte-world-sit-idle-2.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/world-sit-idle-2.vrma",
+    "bytes": 235160,
+    "sha256": "2b83cd89c1bf55ab70c70e3911bdcf5615cedb020b92095ba5ce92364161d6db"
+  },
+  {
+    "id": "sit3",
+    "file": "overte-world-sit-idle-3.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/world-sit-idle-3.vrma",
+    "bytes": 216776,
+    "sha256": "49dfc29e343831153647fb6e85f4ec5b3370c1a28922bd47726e0f09dd5dbfbc"
+  },
+  {
+    "id": "sit4",
+    "file": "overte-world-sit-idle-4.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/world-sit-idle-4.vrma",
+    "bytes": 235024,
+    "sha256": "fd5f5e3f0cc8c0f078c8589febc1b9870802bcb85150dfd3d0c0d6062f3476b3"
+  },
+  {
+    "id": "sit5",
+    "file": "overte-world-sit-idle-5.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/world-sit-idle-5.vrma",
+    "bytes": 167972,
+    "sha256": "bbc9f4a19790a0f5459232bd4ce6173b29353ca250669965fb4fbc861adf8c0d"
+  },
+  {
+    "id": "sitSad",
+    "file": "overte-world-sit-sad.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/world-sit-sad.vrma",
+    "bytes": 159844,
+    "sha256": "25e571023525d3c496f570796a891361fa9b83654f64c5565656b97735c4a521"
+  },
+  {
+    "id": "sitLean",
+    "file": "overte-world-sit-lean.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/world-sit-lean.vrma",
+    "bytes": 142300,
+    "sha256": "6d6b68fd2e36619aa11a814c2271292c82b0e7a5739becd34001ef9629e7590d"
+  },
+  {
+    "id": "sitLegs",
+    "file": "overte-world-sit-legs.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/world-sit-legs.vrma",
+    "bytes": 121860,
+    "sha256": "f8ff8cc79bb7e58fa704fd6aa49b7f5f54b2db7026a9b3711c8d2f086189ef07"
+  },
+  {
+    "id": "sitLook",
+    "file": "overte-world-sit-look.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/world-sit-look.vrma",
+    "bytes": 203112,
+    "sha256": "fc2fc25d575ef246ca5698601c1e61759a3807bc267afb92f61cc901f2b840aa"
+  },
+  {
+    "id": "sitLook2",
+    "file": "overte-world-sit-look-2.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/world-sit-look-2.vrma",
+    "bytes": 118236,
+    "sha256": "55c4353b99d3b9c8b42ccddf4f1866e83df56aa2280e02dc09569737d73d6ede"
+  },
+  {
+    "id": "sitNod",
+    "file": "overte-world-sit-nod.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/world-sit-nod.vrma",
+    "bytes": 127048,
+    "sha256": "7edb523eda9e2ab83e35e2fe9ffec76903424dba45381e70323b45dd1366e934"
+  },
+  {
+    "id": "sitShift",
+    "file": "overte-world-sit-shift.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/world-sit-shift.vrma",
+    "bytes": 185200,
+    "sha256": "67c70fcca5ddd28295cd6d60c8ccd37adedc2276e95b7cdf4e61956f535c7c57"
+  },
+  {
+    "id": "sitFidget",
+    "file": "overte-world-sit-fidget.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/world-sit-fidget.vrma",
+    "bytes": 245988,
+    "sha256": "39d87901679f219e9557876651a862758e4c1e00ea33248ad91fd39641367a20"
+  },
+  {
+    "id": "sitDisbelief",
+    "file": "overte-world-sit-disbelief.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/world-sit-disbelief.vrma",
+    "bytes": 204928,
+    "sha256": "01016d3b130c557bb3f9adc3f10bfdd640e434e015366b2f6791997f8b952e53"
+  },
+  {
+    "id": "sitCheer",
+    "file": "overte-world-sit-cheer.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/world-sit-cheer.vrma",
+    "bytes": 117720,
+    "sha256": "8a2f55cac147bddd7e99a4eab664bf3086b7f6700d417494d0cd01e372610487"
+  },
+  {
+    "id": "sitPoint",
+    "file": "overte-world-sit-point.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/world-sit-point.vrma",
+    "bytes": 129264,
+    "sha256": "481d06bb2f7ae054be34d644e804bca372e0b6dfe2f79b727b820e301e7e886e"
+  },
+  {
+    "id": "sitRaise",
+    "file": "overte-world-sit-raise-hand.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/world-sit-raise-hand.vrma",
+    "bytes": 332124,
+    "sha256": "18822a4b35193aeb8372087c08059b7a4cc7cb75b13c55994a8f22b80af3723e"
+  },
+  {
+    "id": "sitEnter",
+    "file": "overte-world-sit-enter.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/world-sit-enter.vrma",
+    "bytes": 85252,
+    "sha256": "387bde838196f09b1e3855f11901c13362f3f43bce6041e282259c45ae1be220"
+  },
+  {
+    "id": "sitExit",
+    "file": "overte-world-sit-exit.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/world-sit-exit.vrma",
+    "bytes": 76876,
+    "sha256": "1f8ba8226373870efe114a12b73c199fca7f8ad8b4a36686a2766b3ba1449890"
+  },
+  {
+    "id": "dance1",
+    "file": "mate-dance_01.vrma",
+    "url": "https://raw.githubusercontent.com/yw0nam/YUI/main/public/motions/dance_01.vrma",
+    "bytes": 374500,
+    "sha256": "befe39a0cb805fa5b87da36036964a64437f1f5a1d7d24a796be268737dd4c46"
+  },
+  {
+    "id": "dance2",
+    "file": "mate-dance_02.vrma",
+    "url": "https://raw.githubusercontent.com/yw0nam/YUI/main/public/motions/dance_02.vrma",
+    "bytes": 53204,
+    "sha256": "9cfab8b150d6cb3e0fc666a7260572c139f8c21d628aa67b56324caf9188501b"
+  },
+  {
+    "id": "dance3",
+    "file": "mate-dance_03.vrma",
+    "url": "https://raw.githubusercontent.com/yw0nam/YUI/main/public/motions/dance_03.vrma",
+    "bytes": 115720,
+    "sha256": "6f0166888d716e42898c8b81771c0701336d3bcd42552da2c2bbddf0d69634a3"
+  },
+  {
+    "id": "dance4",
+    "file": "mate-dance_04.vrma",
+    "url": "https://raw.githubusercontent.com/yw0nam/YUI/main/public/motions/dance_04.vrma",
+    "bytes": 76560,
+    "sha256": "bfe1e2d1f29c49441b57d6ce10caa132be3cecd1c748e6d99839b55a9cc89a0f"
+  },
+  {
+    "id": "dance5",
+    "file": "mate-dance_05.vrma",
+    "url": "https://raw.githubusercontent.com/yw0nam/YUI/main/public/motions/dance_05.vrma",
+    "bytes": 62344,
+    "sha256": "5817b4ea4d916b891ffe14d32501a383b81ff5f4b21a2fe9758a7015be312c23"
+  },
+  {
+    "id": "dance6",
+    "file": "mate-dance_06.vrma",
+    "url": "https://raw.githubusercontent.com/yw0nam/YUI/main/public/motions/dance_06.vrma",
+    "bytes": 79872,
+    "sha256": "a4774d7fc23ed35b6ea76340b974b8ff8ac709ef4e5f11273aae9f9fdd5c58ee"
+  },
+  {
+    "id": "dance7",
+    "file": "mate-dance_07.vrma",
+    "url": "https://raw.githubusercontent.com/yw0nam/YUI/main/public/motions/dance_07.vrma",
+    "bytes": 144836,
+    "sha256": "8570c7c15f9a96457f4c8d58ddba2a0051a0d08acd44cfc358c8fa3f83d887af"
+  },
+  {
+    "id": "dance8",
+    "file": "mate-dance_08.vrma",
+    "url": "https://raw.githubusercontent.com/yw0nam/YUI/main/public/motions/dance_08.vrma",
+    "bytes": 78224,
+    "sha256": "57cdaabfcf41a98e86bcf95a9a5c0da3b0ff8c78bddbb0a5c23ee159c4bc0676"
+  },
+  {
+    "id": "dance9",
+    "file": "mate-dance_09.vrma",
+    "url": "https://raw.githubusercontent.com/yw0nam/YUI/main/public/motions/dance_09.vrma",
+    "bytes": 131536,
+    "sha256": "2cf1112835a41d72ff2e0dc399a634ec2a886671ee271e81a758e526f6c21c85"
+  },
+  {
+    "id": "dance10",
+    "file": "mate-dance_10.vrma",
+    "url": "https://raw.githubusercontent.com/yw0nam/YUI/main/public/motions/dance_10.vrma",
+    "bytes": 563436,
+    "sha256": "5b40d98b2759b26fb1826cf1aa2e13499db4bfd8980a77499a959032355b6145"
+  },
+  {
+    "id": "dance11",
+    "file": "mate-dance_11.vrma",
+    "url": "https://raw.githubusercontent.com/yw0nam/YUI/main/public/motions/dance_11.vrma",
+    "bytes": 702384,
+    "sha256": "3f21ce33f7a714722517e376124acfc837142a29fa48dfd8a1e79329eb774daa"
+  },
+  {
+    "id": "dance12",
+    "file": "mate-dance_12.vrma",
+    "url": "https://raw.githubusercontent.com/yw0nam/YUI/main/public/motions/dance_12.vrma",
+    "bytes": 178144,
+    "sha256": "8be32f44dc1e9efafdd12698caac371c80706296e8c1bd3125cfa79cba1ab570"
+  },
+  {
+    "id": "dance13",
+    "file": "mate-dance_13.vrma",
+    "url": "https://raw.githubusercontent.com/yw0nam/YUI/main/public/motions/dance_13.vrma",
+    "bytes": 510136,
+    "sha256": "9a2c2b548853fcfee3be32802073509fdf80823d051c53346da9da4ca0812cef"
+  },
+  {
+    "id": "taskWalk",
+    "file": "overte-world-walk.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/world-walk.vrma",
+    "bytes": 83040,
+    "sha256": "1a41df323c51599bbafb1c7d2b72e723a6f6a95c61286e3ec9f38385a2b841b3"
+  },
+  {
+    "id": "taskReach",
+    "file": "overte-world-point-hold.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/world-point-hold.vrma",
+    "bytes": 132308,
+    "sha256": "72e3a56f67ff50ea568b3f0c52c14404127f4a0e6f1e801532f2683a89206a18"
+  },
+  {
+    "id": "taskType",
+    "file": "overte-world-afk-texting.vrma",
+    "url": "https://raw.githubusercontent.com/Undi95/Hanami/main/vrma/world-afk-texting.vrma",
+    "bytes": 407876,
+    "sha256": "cae36da2cc8b984587efe2d0c95e513bbfe36d0bd37ada9bbdcb192356e85d5d"
+  }
+]

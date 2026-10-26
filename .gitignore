@@ -1,0 +1,62 @@
+# Installed dependencies, builds, caches, and personal app data
+node_modules/
+.cache/
+.local/
+.checkpoints/
+dist/
+native/bin*/
+native/obj/
+**/__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.log
+*.vsix
+.DS_Store
+Thumbs.db
+
+# Credentials and machine-specific configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.bin
+voice/pocket-runtime.json
+
+# Personal characters, voice recordings, generated samples, and model weights
+*.vrm
+*.vroid
+*.wav
+*.mp3
+*.ogg
+*.flac
+*.onnx
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.gguf
+*.tflite
+*.bin
+*.fbx
+*.vmd
+*.glb
+models/*
+!models/README.md
+voice/models/
+voice/*samples*/
+temp_vmd/
+
+# Large archives, unrelated experiments, and reference projects
+*.zip
+*.rar
+*.7z
+*.tar
+*.gz
+benchmark/
+example/
+
+# Optional animations with separate/restrictive or unverified redistribution terms
+assets/motions/mate-*.vrma
+assets/motions/mmd-*.vrma

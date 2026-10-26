@@ -1,0 +1,82 @@
+[
+  {
+    "id": "run",
+    "file": "quaternius-run.vrma",
+    "source": "Sprint_Loop",
+    "pack": "ual1",
+    "bytes": 38160,
+    "sha256": "e7deb372a469261c16d1295477ca264e409d9cb368b9ccb260209dac0641189b"
+  },
+  {
+    "id": "fall",
+    "file": "quaternius-fall.vrma",
+    "source": "Jump_Loop",
+    "pack": "ual1",
+    "bytes": 84012,
+    "sha256": "00dad9f9acb85fc4ef4f817ace30cb0e53ff61987ab0c23531ca39e32c4260a3"
+  },
+  {
+    "id": "crouch",
+    "file": "quaternius-crouch.vrma",
+    "source": "Crouch_Idle_Loop",
+    "pack": "ual1",
+    "bytes": 95908,
+    "sha256": "3c0755a91be4048d28b3d24533eca3a87fd682911c6a7dde3a8f1d95ff698a6d"
+  },
+  {
+    "id": "kneel",
+    "file": "quaternius-kneel.vrma",
+    "source": "Fixing_Kneeling",
+    "pack": "ual1",
+    "bytes": 152796,
+    "sha256": "f7cab9d24207933f0620e48806ae479fb0ca44d606752851b33b40e9c23c021b"
+  },
+  {
+    "id": "summon",
+    "file": "quaternius-summon.vrma",
+    "source": "Spell_Simple_Shoot",
+    "pack": "ual1",
+    "bytes": 33056,
+    "sha256": "84839f7a1d78721208d88d7af81e8bf82edcbb7de11b7f303967f9d653d3ab8d"
+  },
+  {
+    "id": "carry",
+    "file": "quaternius-carry.vrma",
+    "source": "Walk_Carry_Loop",
+    "pack": "ual2",
+    "bytes": 71244,
+    "sha256": "26bf756e93d5280883b25ef517c862c33c741ce3d095583541da2c11d0cf5bed"
+  },
+  {
+    "id": "climb",
+    "file": "quaternius-climb.vrma",
+    "source": "ClimbUp_1m",
+    "pack": "ual2",
+    "bytes": 45788,
+    "sha256": "c58d658f81c7ec2e5badcc4abc015ff1d2882e57be1d1083a2a3d6b8cb8256dc"
+  },
+  {
+    "id": "ninja-start",
+    "file": "quaternius-ninja-start.vrma",
+    "source": "NinjaJump_Start",
+    "pack": "ual2",
+    "bytes": 44960,
+    "sha256": "d91702a7f9e5b0a6edd02588816db94f39756c2036fd5b7b8b7259f0bb2ea3b3"
+  },
+  {
+    "id": "ninja-air",
+    "file": "quaternius-ninja-air.vrma",
+    "source": "NinjaJump_Idle_Loop",
+    "pack": "ual2",
+    "bytes": 71248,
+    "sha256": "3c46f8e61c469e574215419ab4bf3d0d5af1824b04f5ff491b6e27707f7172ee"
+  },
+  {
+    "id": "ninja-land",
+    "file": "quaternius-ninja-land.vrma",
+    "source": "NinjaJump_Land",
+    "pack": "ual2",
+    "bytes": 52596,
+    "sha256": "2fca7306350dc657fcf5b270a12e2ab8eabe77f0dd42a3037ae5715dffff4848"
+  }
+]

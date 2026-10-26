@@ -1,0 +1,27 @@
+{
+  "name": "vtomo",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "description": "A focus-aware, animated desktop companion powered by your own avatar and local voice.",
+  "main": "app/main/index.cjs",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:native": "dotnet build native/Marcy.Native.csproj -c Release -o native/bin",
+    "start": "node scripts/launch.cjs",
+    "dev": "npm run build && npm start",
+    "test": "node --test tests/*.test.cjs",
+    "check": "node --check app/main/index.cjs && node --check app/main/brain.cjs && node --check app/main/voice.cjs",
+    "audit:publish": "node scripts/audit-publish.cjs",
+    "export:source": "node scripts/audit-publish.cjs --export"
+  },
+  "dependencies": {
+    "@pixiv/three-vrm": "3.5.5",
+    "@pixiv/three-vrm-animation": "^3.5.5",
+    "three": "0.186.1"
+  },
+  "devDependencies": {
+    "electron": "45.0.0",
+    "esbuild": "0.25.12"
+  }
+}

@@ -63,7 +63,7 @@
     <div class="setting-row"><div><strong>Let her speak</strong><small>Replies animate her mouth as she talks.</small></div><label class="switch"><input id="s-voice" type="checkbox"><span></span></label></div>
     <div class="field-grid"><label class="field">Voice engine<select id="s-voiceEngine"><option value="pocket">Pocket TTS · your voice, streamed</option><option value="kokoro">Kokoro 82M · previous voice</option><option value="kitten">Kitten Nano · previous voice</option><option value="system">Fast system voice · instant</option></select></label><label class="field">Her style<select id="s-voiceStyle"><option value="charming">Charming streamer</option><option value="bubbly">Bubbly anime</option><option value="soft">Soft sweetheart</option><option value="sassy">Playful &amp; sassy</option></select></label></div>
     <label class="field inline">Volume<input id="s-volume" type="range" min="0" max="1" step="0.05"></label>
-    <p class="help">Pocket TTS uses audio_reduced_6db.wav as her reference voice. Speech starts as audio arrives and plays in order. Everything runs locally on your CPU. Style presets apply to the older voice engines.</p>
+    <p class="help">Pocket TTS uses your saved reference voice, or the built-in Alba voice on a fresh setup. Speech streams locally on your CPU. Style presets apply to the older voice engines.</p>
     <button id="preview-voice" class="subtle-button">♫ Hear her voice</button>
   </section>
 
@@ -75,6 +75,12 @@
     <label class="field inline">Companion size<input id="s-scale" type="range" min="0.65" max="1.5" step="0.05"></label>
   </section>
 
+  <section class="settings-card">
+    <div class="card-heading"><span class="card-num">OBS</span><h2>Bring them on stream</h2></div>
+    <div class="setting-row"><div><strong>OBS Browser Source</strong><small>A transparent live view of the character. No desktop or chat panel.</small></div><label class="switch"><input id="s-obsEnabled" type="checkbox"><span></span></label></div>
+    <label class="field">Your local source link<input id="obs-source-url" type="text" readonly autocomplete="off" spellcheck="false"></label>
+    <button id="copy-obs-url" class="subtle-button" disabled>Copy OBS link</button><p id="obs-source-help" class="help" role="status">Enable this to get your local Browser Source link.</p>
+  </section>
   <section class="settings-card">
     <div class="card-heading"><span class="card-num">04</span><h2>The connection ⚡</h2><span id="connection-status" class="pill">DEEPSEEK</span></div>
     <label class="field">DeepSeek API key<div class="secret-row"><input id="api-key" type="password" placeholder="Saved securely on this computer" autocomplete="off"><button id="save-key" class="subtle-button">Save key</button></div></label>

@@ -12,6 +12,7 @@ import { annotateScreenshot } from './screenshot-grid.js';
 import {onboard} from './onboarding.js';
 import {CharacterPreview,renderModelGrid} from './character-picker.js';
 import {ModelPortraits} from './model-portraits.js';
+import {ObsExporter} from './obs-exporter.js';
 import companionState from '../shared/companion-state.cjs';
 import wardrobePhysics from '../shared/wardrobe-walk.cjs';
 import scrollMotion from '../shared/scroll-gesture.cjs';
@@ -24,6 +25,7 @@ import motionPolicy from '../shared/motion-policy.cjs';
 const {catalog:motionCatalog}=motionPolicy;
 
 const api=window.marcy;
+const obsExporter=new ObsExporter(bytes=>api.obsFrame(bytes));
 const $=id=>document.getElementById(id);
 const isSettings=new URLSearchParams(location.search).has('settings');
 let preferences={},telemetry={},mood='neutral',moodUntil=0,thinking=false,voiceState='loading';
@@ -45,7 +47,7 @@ let scrollGesture=null;
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),avatarMeshes=[];
 const diagnostics=window.__marcyDiagnostics={avatarLoaded:false,errors:[],frames:0,expressionNames:[]};
 diagnostics.annotateScreenshot=annotateScreenshot;
-const settingsKeys=['personality','ambient','ambientScreen','ambientMinutes','typingReactions','voice','voiceEngine','voiceStyle','volume','focusTracking','screenWithChat','desktopControl','scale','model','autoAnalyzeModels'];
+const settingsKeys=['personality','ambient','ambientScreen','ambientMinutes','typingReactions','voice','voiceEngine','voiceStyle','volume','focusTracking','screenWithChat','desktopControl','scale','model','autoAnalyzeModels','obsEnabled'];
 
 function showBubble(text,emotion='neutral',note='',keep=false){
   clearTimeout(bubbleTimer);$('speech-text').textContent=text;$('speech-note').textContent=note;$('speech').classList.remove('hidden');
@@ -73,6 +75,11 @@ function updatePreferences(data){
   }
 }
 function errorMessage(message){if(isSettings){$('save-status').textContent=message;$('save-status').classList.add('error-text');}else showBubble(message,'confused','',false);}
+function showObsInfo(info){
+  diagnostics.obs=info;if(!isSettings)return;
+  $('obs-source-url').value=info.url||'';$('copy-obs-url').disabled=!info.url;
+  $('obs-source-help').textContent=info.error||(!info.enabled?'Enable this to get your local Browser Source link.':`In OBS: add Browser Source, paste this link, and set ${info.width} × ${info.height}. Transparent character only · ${info.clients} connected. Use Application Audio Capture for the voice.`);
+}
 function setBusy(value){thinking=value;document.body.classList.toggle('busy',value);$('send').disabled=value;$('look').disabled=value;if(value)setMood('thinking',45000);}
 
 async function prepareAvatarRig(url){
@@ -420,6 +427,7 @@ function animate(){
   if(vrm.lookAt){vrm.lookAt.yaw=gazeX*(((telemetry.idleMs??9999)<6000)?20:16);vrm.lookAt.pitch=-gazeY*(((telemetry.idleMs??9999)<6000)?14:12);}
   diagnostics.gaze={x:gazeX,y:gazeY,joints:jointAngles,source:telemetry.target?.source};
   vrm.update(dt);renderer.render(scene,camera);
+  if(!booting)obsExporter.capture(renderer.domElement,performance.now(),innerWidth,innerHeight);
   if(armCapture){
     const flight=taskState.flightProgress,phase=taskState.phase,key=flight!=null?`${phase}-${Math.floor(flight*5)}`:phase==='holding'?`holding-${Math.min(2,Math.floor(taskState.age))}`:phase;
     if(!armCapture.keys.has(key)&&['anticipate','wall-plant','hop','wall-kick','reach','contact','holding','fall'].includes(phase)){
@@ -543,6 +551,9 @@ function bindSettings(){
   $('s-autoAnalyzeModels').onchange=async()=>{await api.saveSettings({autoAnalyzeModels:$('s-autoAnalyzeModels').checked});$('model-analysis-status').textContent=$('s-autoAnalyzeModels').checked?'Watching your models folder. New looks will be described automatically.':'Automatic descriptions are off.';};
   $('save-settings').onclick=async()=>{try{const patch={};for(const key of settingsKeys){const el=$('s-'+key);patch[key]=el.type==='checkbox'?el.checked:el.type==='range'||key==='ambientMinutes'?Number(el.value):el.value;}await api.saveSettings(patch);$('save-status').classList.remove('error-text');$('save-status').textContent=`${preferences.name}’s preferences are saved.`;}catch(error){errorMessage(error.message);}};
   $('save-key').onclick=async()=>{const value=$('api-key').value;if(!value)return;const result=await api.setKey(value);if(result.ok){$('api-key').value='';$('save-status').textContent='Key encrypted and saved.';}};
+  $('s-obsEnabled').onchange=async()=>{await api.saveSettings({obsEnabled:$('s-obsEnabled').checked});showObsInfo(await api.obsInfo());};
+  $('copy-obs-url').onclick=async()=>{const result=await api.copyObsUrl();if(result.ok){showObsInfo(result);$('save-status').textContent='OBS Browser Source link copied.';}else errorMessage(result.error);};
+  void api.obsInfo().then(showObsInfo);
   $('preview-voice').onclick=async()=>{await api.saveSettings({voice:true,voiceEngine:$('s-voiceEngine').value,voiceStyle:$('s-voiceStyle').value,volume:Number($('s-volume').value)});await api.voicePreview();$('save-status').textContent='Preparing a little hello…';};
   $('import-avatar').onclick=async()=>{const result=await api.uploadModel();if(result.ok&&!result.canceled)await refreshSettingsModels(result.paths[0]);};$('clear-chat').onclick=()=>{api.action('clear');$('save-status').textContent='Conversation cleared.';};$('hide-companion').onclick=()=>api.action('hide');$('quit').onclick=()=>api.action('quit');
 }
@@ -606,6 +617,7 @@ api.on('model-analysis',data=>{
   });
   modelAnalysisChain=modelAnalysisChain.catch(()=>{}).then(run);
 });
+api.on('obs-demand',data=>{if(!isSettings){obsExporter.demand(data);diagnostics.obsDemand=data;}});
 api.on('settings',updatePreferences);
 api.on('error',({message})=>errorMessage(message));
 api.on('stop-audio',stopAudio);
@@ -654,6 +666,7 @@ api.on('desktop-action',data=>{
   }
 });
 api.on('status',data=>{
+  if(data.obs)showObsInfo(data.obs);
   if(data.modelAnalysis){
     diagnostics.modelAnalysis=data.modelAnalysis;
     if(isSettings){const s=data.modelAnalysis;$('model-analysis-status').textContent=s.phase==='ready'?`${s.name} is described and ready to wear.`:s.phase==='error'?s.message:`${s.phase==='queued'?'Waiting to describe':s.phase==='describing'?'Describing':'Preparing a portrait of'} ${s.name}…`;}
@@ -700,6 +713,7 @@ async function init(){
   if(isSettings){booting=false;$('startup-screen').hidden=true;document.body.classList.add('settings');$('companion').hidden=true;$('settings-page').hidden=false;bindSettings();}
   else{document.body.classList.add('booting');bindOverlay();const updateLoadingShape=()=>{if(booting&&!document.body.classList.contains('onboarding-open')){const r=$('startup-screen').getBoundingClientRect();api.interactionShape([{x:r.x-10,y:r.y-10,width:r.width+20,height:r.height+20}]);}};new ResizeObserver(updateLoadingShape).observe($('startup-screen'));window.addEventListener('resize',updateLoadingShape);updateLoadingShape();}
   const result=await api.ready();desktop=result.desktop||{};updatePreferences(result.settings);voiceState=result.voiceState;baselineMood=result.mood?.emotion||'neutral';
+  if(result.obs){showObsInfo(result.obs);if(!isSettings)obsExporter.demand({active:result.obs.clients>0,fps:result.obs.fps});}
   if(isSettings){$('character-description').textContent=result.appearance||'';await refreshSettingsModels();return;}
   try{
     if(result.needsOnboarding&&!result.smoke){const chosen=await onboard(api,preferences);updatePreferences(chosen.settings);portraitForStartup=chosen.portrait;desktop=await api.enterOverlay();}

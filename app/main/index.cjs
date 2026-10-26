@@ -1,4 +1,4 @@
-const {app,BrowserWindow,ipcMain,screen,Tray,Menu,nativeImage,protocol,desktopCapturer,safeStorage,dialog,globalShortcut,session,net}=require('electron');
+const {app,BrowserWindow,ipcMain,screen,Tray,Menu,nativeImage,protocol,desktopCapturer,safeStorage,dialog,globalShortcut,session,net,clipboard}=require('electron');
 const path=require('node:path');
 const fs=require('node:fs');
 const {spawn}=require('node:child_process');
@@ -14,6 +14,7 @@ const {Voice}=require('./voice.cjs');
 const {PhraseBook}=require('./phrases.cjs');
 const {ModelLibrary}=require('./models.cjs');
 const {ModelObserver}=require('./model-observer.cjs');
+const {ObsSource}=require('./obs-source.cjs');
 const {DesktopAgent}=require('./desktop-agent.cjs');
 const {DesktopRules}=require('./desktop-rules.cjs');
 const {isTaskCorrection,isDesktopRequest}=require('./app-guides.cjs');
@@ -22,7 +23,7 @@ const {selectReaction,GazeTracker}=require('./behavior.cjs');
 const ROOT=path.resolve(__dirname,'../..');
 const LOCAL=path.join(ROOT,'.local');
 fs.mkdirSync(LOCAL,{recursive:true});
-const qaProfile=process.argv.some(arg=>['--smoke-test','--pose-check','--standing-check','--walk-check','--arm-check','--wardrobe-check','--peek-check','--input-check','--agent-check','--interaction-check','--learning-check','--api-check','--onboarding-check','--personality-check'].includes(arg));
+const qaProfile=process.argv.some(arg=>['--obs-check','--smoke-test','--pose-check','--standing-check','--walk-check','--arm-check','--wardrobe-check','--peek-check','--input-check','--agent-check','--interaction-check','--learning-check','--api-check','--onboarding-check','--personality-check'].includes(arg));
 app.setPath('userData',path.join(LOCAL,qaProfile?'qa-electron':'electron'));
 app.setPath('sessionData',path.join(LOCAL,qaProfile?'qa-session':'session'));
 app.setName('Companion');
@@ -31,7 +32,7 @@ if(qaProfile)app.commandLine.appendSwitch('force-renderer-accessibility','comple
 if(qaProfile)app.commandLine.appendSwitch('enable-features','UiaProvider');
 protocol.registerSchemesAsPrivileged([{scheme:'marcy',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true}}]);
 if(!app.requestSingleInstanceLock())app.exit(0);
-let win,settingsWin,tray,settings,brain,voice,helper,editorServer,memory,models,phrases,outfits;
+let win,settingsWin,tray,settings,brain,voice,helper,editorServer,memory,models,phrases,outfits,obsSource;
 let startupPromise=null,startupResult=null,startupGreeting=null,greetingSent=false,presented=false,onboardingActive=false;
 let modelObserver;const modelAnalysis={queue:new Map(),active:null};
 let lastTelemetry={},lastReaction=0,lastAmbient=Date.now(),ambientDue=Date.now()+30000,quietUntil=0,editor=null,paused=false,hidden=false,quitting=false;
@@ -53,8 +54,9 @@ const inputCheck=process.argv.includes('--input-check');
 const agentCheck=process.argv.includes('--agent-check');
 const interactionCheck=process.argv.includes('--interaction-check');
 const learningCheck=process.argv.includes('--learning-check');
+const obsCheck=process.argv.includes('--obs-check');
 const poseCheck=process.argv.includes('--pose-check')||standingCheck;
-const smoke=process.argv.includes('--smoke-test')||poseCheck||walkCheck||armCheck||wardrobeCheck||peekCheck||inputCheck||agentCheck||interactionCheck||learningCheck;
+const smoke=process.argv.includes('--smoke-test')||poseCheck||walkCheck||armCheck||wardrobeCheck||peekCheck||inputCheck||agentCheck||interactionCheck||learningCheck||obsCheck;
 const silent=process.argv.includes('--silent');
 const mock=process.argv.includes('--mock');
 const send=(type,data)=>{for(const w of [win,settingsWin])if(w&&!w.isDestroyed())w.webContents.send(type,data);};
@@ -366,6 +368,17 @@ function startServices(){
     void ask(withScreen?'Keep me company as my girlfriend with a cute, witty, actually funny little tease or observation inspired by what I’m doing. No cringe tech puns or robotic commentary—just real girlfriend banter. Keep it short.':'Keep me company as my girlfriend with a cute, funny, or sweet little thought. No cringe puns, just honest girlfriend banter. Keep it short.',withScreen,'ambient').catch(e=>send('status',{message:e.message}));
   },10000);
 }
+let obsConfiguration=Promise.resolve();
+function configureObs(){
+  return obsConfiguration=obsConfiguration.catch(()=>{}).then(async()=>{
+    if(!obsSource)return;
+    try{
+      if(settings.data.obsEnabled){await obsSource.start(settings.data.obsPort);if(obsSource.port!==settings.data.obsPort)settings.save({obsPort:obsSource.port});}
+      else await obsSource.stop();
+      send('status',{obs:obsSource.info()});
+    }catch(error){send('status',{obs:{...obsSource.info(),error:error.message}});}
+  });
+}
 function greetWhenReady(){
   if(smoke||greetingSent||!desktopReady||!startupResult||!startupGreeting)return;
   greetingSent=true;settings.save({greeted:true});send('reaction',{...startupGreeting,greeting:true});
@@ -423,10 +436,13 @@ app.whenReady().then(async()=>{
   session.defaultSession.setPermissionCheckHandler((_wc,permission)=>permission==='media');
   session.defaultSession.setPermissionRequestHandler((_wc,permission,cb)=>cb(permission==='media'));
   settings=new Settings(LOCAL,safeStorage,{vault:qaProfile?'credentials-qa.bin':'credentials.bin',file:process.argv.includes('--onboarding-check')?`settings-onboarding-${process.pid}.json`:qaProfile?'settings-qa.json':'settings.json'});
+  if(obsCheck)settings.save({obsEnabled:true});
+  obsSource=new ObsSource({directory:LOCAL,onDemand:data=>{if(win&&!win.isDestroyed())win.webContents.send('obs-demand',data);},onChange:info=>send('status',{obs:info})});
+  await configureObs();
   app.setName(settings.data.onboarded?settings.data.name:'Companion');
   if(process.argv.includes('--enable-voice'))settings.save({voice:true});
   const voiceArgument=process.argv.indexOf('--voice');
-  if(voiceArgument>=0){const reference=process.argv[voiceArgument+1];settings.save({voice:true,voiceEngine:'pocket',voiceReference:reference&&!reference.startsWith('--')?reference:'audio_reduced_6db.wav'});}
+  if(voiceArgument>=0){const reference=process.argv[voiceArgument+1];settings.save({voice:true,voiceEngine:'pocket',voiceReference:reference&&!reference.startsWith('--')?reference:'alba'});}
   if(process.argv.includes('--voice-kokoro'))settings.save({voice:true,voiceEngine:'kokoro',voiceStyle:'charming'});
   if(process.argv.includes('--enable-company'))settings.save({ambient:true,ambientScreen:true});
   if(process.env.MARCY_BOOTSTRAP_DEEPSEEK){settings.setKey(process.env.MARCY_BOOTSTRAP_DEEPSEEK);delete process.env.MARCY_BOOTSTRAP_DEEPSEEK;}
@@ -499,7 +515,7 @@ app.whenReady().then(async()=>{
   // A raw pixel tray icon is portable on Windows (SVG decoding is not).
   const pixels=Buffer.alloc(32*32*4);for(let y=0;y<32;y++)for(let x=0;x<32;x++){const i=(y*32+x)*4;const inside=(x-16)**2+(y-16)**2<205;pixels[i]=inside?225:0;pixels[i+1]=inside?168:0;pixels[i+2]=inside?187:0;pixels[i+3]=inside?255:0;if((Math.abs(x-11)<2||Math.abs(x-21)<2)&&Math.abs(y-16)<3){pixels[i]=55;pixels[i+1]=42;pixels[i+2]=45;}}
   tray=new Tray(nativeImage.createFromBitmap(pixels,{width:32,height:32}));tray.setToolTip(settings.data.name+' · right-click for settings');tray.on('double-click',focusChat);rebuildTray();
-  handle('ready',()=>{return {needsOnboarding:!settings.data.onboarded||!models.list(settings.data.avatarPath).some(m=>m.active),voiceState:voice.state,mood:brain.emotions.snapshot(),appearance:phrases.bank?.avatarPath===settings.data.avatarPath?phrases.bank.appearance:null,settings:{...settings.public(),silent,mock},mode:'overlay',smoke,desktop:desktopLayout(),memories:memory?memory.list():[]};});
+  handle('ready',()=>{return {obs:obsSource.info(),needsOnboarding:!settings.data.onboarded||!models.list(settings.data.avatarPath).some(m=>m.active),voiceState:voice.state,mood:brain.emotions.snapshot(),appearance:phrases.bank?.avatarPath===settings.data.avatarPath?phrases.bank.appearance:null,settings:{...settings.public(),silent,mock},mode:'overlay',smoke,desktop:desktopLayout(),memories:memory?memory.list():[]};});
   handle('startup:prepare',wrap(async input=>{
     if(smoke)return {voiceReady:false};
     if(process.argv.includes('--identity-check')){
@@ -520,15 +536,18 @@ app.whenReady().then(async()=>{
   handle('desktop:contact',id=>finishDesktop(id));
   handle('desktop:cancel',reason=>{cancelDesktop(reason==='reach'?'I could not reach that point. Click cancelled.':reason==='target'?'That point is outside my screen. Click cancelled.':'Click cancelled.');return {};});
   handle('settings:get',()=>settings.public());
+  handle('obs:info',()=>obsSource.info());
+  handle('obs:copy',wrap(async()=>{const info=obsSource.info();if(!info.url)throw new Error('Enable the OBS browser source first.');clipboard.writeText(info.url);return info;}));
+  ipcMain.on('obs:frame',(event,data)=>{if(event.sender!==win?.webContents||(!(data instanceof ArrayBuffer)&&!ArrayBuffer.isView(data)))return;try{obsSource.publish(data);}catch{}});
   handle('settings:open',()=>{openSettings();return {};});
   handle('settings:save',patch=>{
     const {name,onboarded,greeted,avatarPath,...preferences}=patch||{};
-    const onlyAnalysis=Object.keys(preferences).every(key=>key==='autoAnalyzeModels');
+    const onlyAnalysis=Object.keys(preferences).every(key=>['autoAnalyzeModels','obsEnabled'].includes(key));
     if(!onlyAnalysis)stopDesktopTask();
     const previous=JSON.stringify([settings.data.voiceEngine,settings.data.voiceReference,settings.data.voiceStyle]);
     const result=settings.save({...preferences,...(silent?{voice:settings.data.voice}:{})});
     if(!onlyAnalysis){win.webContents.setAudioMuted(silent||!settings.data.voice);if(!settings.data.voice||previous!==JSON.stringify([settings.data.voiceEngine,settings.data.voiceReference,settings.data.voiceStyle]))voice.dispose();voice.start();dock();}
-    send('settings',{...result,silent,mock});watchModelFolder();drainModelAnalysis();rebuildTray();return result;
+    send('settings',{...result,silent,mock});void configureObs();watchModelFolder();drainModelAnalysis();rebuildTray();return result;
   });
   handle('key:set',wrap(async key=>{settings.setKey(key);apiConnection=await brain.checkConnection();send('settings',settings.public());send('status',{connection:apiConnection});fs.writeFileSync(path.join(LOCAL,'connection-check.json'),JSON.stringify(apiConnection));if(!apiConnection.connected)throw new Error(apiConnection.message);send('status',{identityRefresh:true});watchModelFolder();drainModelAnalysis();return {hasKey:true,connected:true};}));
   handle('avatar:get',()=>{let exists=false;try{models.resolve(settings.data.avatarPath);exists=true;}catch{}return {url:'marcy://app/avatar.vrm',exists,avatarPath:settings.data.avatarPath};});
@@ -622,6 +641,18 @@ app.whenReady().then(async()=>{
       for(let attempt=0;attempt<45;attempt++){
         const ready=await win.webContents.executeJavaScript('!!window.__marcyDiagnostics?.avatarLoaded || !!window.__marcyDiagnostics?.errors?.length');
         if(ready)break;await new Promise(resolve=>setTimeout(resolve,1000));
+      }
+      if(obsCheck){
+        const info=obsSource.info(),size=desktopLayout(),source=new BrowserWindow({width:size.width,height:size.height,show:false,transparent:true,frame:false,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}});
+        try{
+          await source.loadURL(info.url);let frame=0;
+          for(let attempt=0;attempt<80;attempt++){frame=await source.webContents.executeJavaScript('window.vtomoFrame||0');if(frame>3)break;await new Promise(resolve=>setTimeout(resolve,250));}
+          const shot=await source.webContents.capturePage(),pixels=shot.toBitmap();let transparent=0,visible=0;for(let i=3;i<pixels.length;i+=4){if(pixels[i]===0)transparent++;else visible++;}
+          const state=await source.webContents.executeJavaScript('({background:getComputedStyle(document.body).backgroundColor,canvas:!!document.querySelector("canvas"),text:document.body.innerText})');
+          fs.writeFileSync(path.join(LOCAL,'obs-preview.png'),shot.toPNG());source.destroy();
+          for(let attempt=0;attempt<20&&obsSource.clients.size;attempt++)await new Promise(resolve=>setTimeout(resolve,50));
+          fs.writeFileSync(path.join(LOCAL,'obs-check.json'),JSON.stringify({ok:frame>3&&visible>100&&transparent>visible&&state.text.trim()===''&&obsSource.clients.size===0,frame,visiblePixels:visible,transparentPixels:transparent,state,stoppedWhenUnused:obsSource.clients.size===0,desktopStillProtected:win.isContentProtected()},null,2));
+        }finally{if(!source.isDestroyed())source.destroy();}
       }
       if(peekCheck){
         await win.webContents.executeJavaScript('window.__marcyDiagnostics.clearPresentation();window.__marcyDiagnostics.peekFrom(innerWidth*.65)');
@@ -848,4 +879,4 @@ app.whenReady().then(async()=>{
 });
 app.on('second-instance',()=>{if(win){hidden=false;win.showInactive();rebuildTray();}});
 app.on('window-all-closed',()=>{});
-app.on('before-quit',()=>{quitting=true;modelObserver?.close();clearTimeout(modelAnalysis.active?.timer);stopDesktopTask();clearInterval(agentMonitor);voice?.dispose();helper?.kill();editorServer?.close();globalShortcut.unregisterAll();});
+app.on('before-quit',()=>{quitting=true;void obsSource?.stop();modelObserver?.close();clearTimeout(modelAnalysis.active?.timer);stopDesktopTask();clearInterval(agentMonitor);voice?.dispose();helper?.kill();editorServer?.close();globalShortcut.unregisterAll();});

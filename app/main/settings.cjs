@@ -1,6 +1,6 @@
 const fs=require('node:fs');
 const path=require('node:path');
-const defaults={name:'',onboarded:false,greeted:false,avatarPath:'',autoAnalyzeModels:true,model:'deepseek-flash',voice:true,volume:0.8,voiceStyle:'bubbly',voiceEngine:'pocket',voiceReference:'audio_reduced_6db.wav',ambient:false,ambientScreen:false,ambientMinutes:7,screenWithChat:true,desktopControl:true,scale:1,focusTracking:true,typingReactions:true,personality:'18+ girlfriend character with playful, goofy, spontaneous energy. A bit of a lovable airhead sometimes: silly ideas, impulsive little reactions, affectionate teasing, opinions and moods. Casual short messages, not serious or polished. Be fun when it fits, quiet when it fits, and never force a joke, compliment, pet name, or programming pun.'};
+const defaults={name:'',onboarded:false,greeted:false,avatarPath:'',obsEnabled:false,obsPort:39395,autoAnalyzeModels:true,model:'deepseek-flash',voice:true,volume:0.8,voiceStyle:'bubbly',voiceEngine:'pocket',voiceReference:'alba',ambient:false,ambientScreen:false,ambientMinutes:7,screenWithChat:true,desktopControl:true,scale:1,focusTracking:true,typingReactions:true,personality:'18+ girlfriend character with playful, goofy, spontaneous energy. A bit of a lovable airhead sometimes: silly ideas, impulsive little reactions, affectionate teasing, opinions and moods. Casual short messages, not serious or polished. Be fun when it fits, quiet when it fits, and never force a joke, compliment, pet name, or programming pun.'};
 class Settings {
   constructor(root,safeStorage,{vault='credentials.bin',file='settings.json'}={}) {
     this.root=root;this.safeStorage=safeStorage;fs.mkdirSync(root,{recursive:true});this.file=path.join(root,file);this.vault=path.join(root,vault);
@@ -20,6 +20,8 @@ class Settings {
     if('avatarPath' in allowed) allowed.avatarPath = String(allowed.avatarPath).slice(0, 500);
     if('onboarded' in allowed) allowed.onboarded = Boolean(allowed.onboarded);
     if('greeted' in allowed) allowed.greeted = Boolean(allowed.greeted);
+    if('obsEnabled' in allowed)allowed.obsEnabled=Boolean(allowed.obsEnabled);
+    if('obsPort' in allowed)allowed.obsPort=Math.min(65535,Math.max(1024,Number(allowed.obsPort)||39395));
     if('autoAnalyzeModels' in allowed)allowed.autoAnalyzeModels=Boolean(allowed.autoAnalyzeModels);
     if(allowed.model) allowed.model=String(allowed.model).slice(0,120);
     if(allowed.model&&!/^deepseek-[a-z0-9._-]+$/i.test(allowed.model))throw new Error('Choose a DeepSeek model, such as deepseek-flash.');

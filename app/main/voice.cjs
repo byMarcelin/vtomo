@@ -5,10 +5,10 @@ const readline=require('node:readline');
 const crypto=require('node:crypto');
 class Voice {
   constructor(root,settings,send,{silent=false}={}){this.root=root;this.settings=settings;this.send=send;this.silent=silent;this.pending=new Map();this.serial=0;this.proc=null;this.state='off';this.generation=0;this.queue=Promise.resolve();this.fillerCache=new Map();this.fillerIndex=0;this.waiting=false;}
-  reference(){return path.resolve(this.root,this.settings.data.voiceReference||'audio_reduced_6db.wav');}
+  reference(){const reference=this.settings.data.voiceReference||'alba';return ['alba','marius','cosette'].includes(reference)?reference:path.resolve(this.root,reference);}
   fillerPath(text){
     let reference='';if(this.settings.data.voiceEngine==='pocket'){const file=this.reference();try{const stat=fs.statSync(file),stamp=`${file}:${stat.size}:${stat.mtimeMs}`;if(this.referenceStamp!==stamp){this.referenceStamp=stamp;this.referenceHash=crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');}reference=this.referenceHash;}catch{reference=file;}}
-    let runtime='';try{runtime=fs.readFileSync(path.join(this.root,'voice','pocket-runtime.json'),'utf8');}catch{}
+    let runtime='';try{runtime=fs.readFileSync(path.join(this.root,'.local','pocket-runtime.json'),'utf8');}catch{}
     const key=crypto.createHash('sha256').update(`${this.settings.data.voiceEngine}:${this.settings.data.voiceStyle}:${runtime}:${reference}:${text}:v3`).digest('hex');return path.join(this.root,'.cache','voice-fillers',key+'.wav');
   }
   cachedFiller(filler){
@@ -54,12 +54,12 @@ class Voice {
   start(){
     if(this.silent||this.proc||!this.settings.data.voice||!['kitten','kokoro','pocket'].includes(this.settings.data.voiceEngine))return;
     const pocket=this.settings.data.voiceEngine==='pocket';let runtime={};
-    if(pocket)try{runtime=JSON.parse(fs.readFileSync(path.join(this.root,'voice','pocket-runtime.json'),'utf8'));}catch{}
-    const python=pocket?(process.env.MARCY_POCKET_PYTHON||runtime.python||'python'):path.join(this.root,'voice','.venv','Scripts','python.exe');
+    if(pocket)try{runtime=JSON.parse(fs.readFileSync(path.join(this.root,'.local','pocket-runtime.json'),'utf8'));}catch{}
+    const python=pocket?(process.env.VTOMO_POCKET_PYTHON||process.env.MARCY_POCKET_PYTHON||runtime.python||'python'):path.join(this.root,'.local','voice-runtime','.venv','Scripts','python.exe');
     if(!pocket&&!fs.existsSync(python)){this.state='unavailable';this.send('status',{voice:this.state});return;}
     this.state='loading';this.send('status',{voice:'loading'});
     const log=fs.openSync(path.join(this.root,'.local','voice.log'),'a');
-    const args=['-u',path.join(this.root,'voice',pocket?'pocket_worker.py':this.settings.data.voiceEngine==='kokoro'?'kokoro_worker.py':'companion_worker.py')];
+    const args=['-u',path.join(this.root,'app','voice',pocket?'pocket_worker.py':this.settings.data.voiceEngine==='kokoro'?'kokoro_worker.py':'companion_worker.py')];
     if(pocket){args.push('--voice',this.reference());if(runtime.config)args.push('--config',runtime.config);}
     this.proc=spawn(python,args,{cwd:this.root,windowsHide:true,stdio:['pipe','pipe',log],env:{...process.env,PYTHONUTF8:'1',PYTHONIOENCODING:'utf-8'}});
     const worker=this.proc;

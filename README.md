@@ -54,7 +54,7 @@ Ask them to click a button, enter text, or scroll a panel. With screen sharing a
 
 ## Download for Windows
 
-Open [Releases](https://github.com/byMarcelin/vtomo/releases) and choose **Vtomo-version-Setup-x64.exe** to install, or **Vtomo-version-Portable-x64.exe** to run without installing. Binary builds appear when a release is published. Both include the Windows helper and use the same app UI. No Node.js or .NET installation is needed to run them. System speech works out of the box; Pocket TTS is an optional local setup.
+Open [Releases](https://github.com/byMarcelin/vtomo/releases) and choose **Vtomo-version-Setup-x64.exe** to install, or **Vtomo-version-Portable-x64.exe** to run without installing. Binary builds appear when a release is published. Both include the Windows helper and use the same app UI. The .NET helper, standalone Pocket TTS engine, English model, and Alba voice are all included. No Node.js, .NET, Python, PyTorch, or separate voice-model download is needed. Voice runs locally after installation; DeepSeek chat still needs an internet connection and your key. Bundled speech needs an AVX2-capable x64 CPU; system speech is also available.
 
 Personal models, tasks, memories, and settings stay under `%APPDATA%\Vtomo`, separate from the installation. Bring your own VRM and DeepSeek key.
 
@@ -80,7 +80,7 @@ npm start
 Import a `.vrm` during onboarding and add your DeepSeek API key. For development, use `npm run dev`; use `npm start` after building. The character's name is permanent; their look can change.
 
 <details>
-<summary><strong>Set up local Pocket TTS</strong></summary>
+<summary><strong>Optional: custom Python voice setup for developers</strong></summary>
 
 Use Python 3.11:
 
@@ -89,13 +89,13 @@ python -m pip install -r app/voice/requirements-pocket.txt
 python app/voice/setup_pocket.py
 ```
 
-Follow the upstream model-access instructions if Pocket TTS requests authentication. A fresh Pocket setup uses Alba. Binary installs start with system speech. To use your own reference recording:
+Follow the upstream model-access instructions if Pocket TTS requests authentication. Binary installs already include the offline Alba voice. This optional Python setup is for development or custom reference voices. To use your own reference recording:
 
 ```sh
 npm start -- --voice path/to/reference.wav
 ```
 
-For a binary install, use the scripts in `resources/app/voice` with `setup_pocket.py --data-dir "%APPDATA%\Vtomo"`, then select Pocket in Settings.
+To register a custom Python environment for an installed app, use the scripts in `resources/app/voice` with `setup_pocket.py --data-dir "%APPDATA%\Vtomo"`.
 
 The worker preloads locally, streams speech, and caches repeated phrases. System speech is available in Settings. Model downloads and reference recordings stay out of Git.
 
@@ -135,7 +135,7 @@ npm run check
 npm run audit:publish
 ```
 
-The app lives in `app/`, the Windows helper in `native/`, and developer checks in `dev/`. See [development notes](dev/README.md), the [size audit](SIZE_AUDIT.md), and [animation credits](assets/motions/CREDITS.md). Code is [MIT licensed](LICENSE); third-party assets retain their own terms. Private-avatar checks skip when those fixtures are absent.
+The app lives in `app/`, the Windows helper in `native/`, and developer checks in `dev/`. See [development notes](dev/README.md), the [size audit](SIZE_AUDIT.md), and [animation credits](assets/motions/CREDITS.md). Code is [MIT licensed](LICENSE); third-party assets retain their own terms. Bundled voice credits: Kyutai Pocket TTS (MIT engine / CC BY 4.0 model), and Alba MacKenna (CC BY 4.0 voice). See [voice notices](app/voice/NOTICES.md). Private-avatar checks skip when those fixtures are absent.
 
 Have an idea, found a weird pose, or made something with Vtomo? [Open an issue](https://github.com/byMarcelin/vtomo/issues) or send a pull request.
 

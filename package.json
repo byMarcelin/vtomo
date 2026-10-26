@@ -15,8 +15,9 @@
     "audit:publish": "node scripts/audit-publish.cjs",
     "export:source": "node scripts/audit-publish.cjs --export",
     "publish:native": "dotnet publish native/Marcy.Native.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false -o native/publish",
-    "pack:win": "npm run build && npm run publish:native && electron-builder --win --x64 --dir --publish never",
-    "dist:win": "npm run build && npm run publish:native && electron-builder --win --x64 --publish never"
+    "pack:win": "npm run build && npm run publish:native && npm run prepare:voice && electron-builder --win --x64 --dir --publish never",
+    "dist:win": "npm run build && npm run publish:native && npm run prepare:voice && electron-builder --win --x64 --publish never",
+    "prepare:voice": "node scripts/prepare-voice.cjs"
   },
   "dependencies": {
     "@pixiv/three-vrm": "3.5.5",

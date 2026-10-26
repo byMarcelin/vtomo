@@ -4,11 +4,12 @@ const path=require('node:path');
 const readline=require('node:readline');
 const crypto=require('node:crypto');
 class Voice {
-  constructor(root,settings,send,{silent=false,workerRoot=root}={}){this.root=root;this.workerRoot=workerRoot;this.settings=settings;this.send=send;this.silent=silent;this.pending=new Map();this.serial=0;this.proc=null;this.state='off';this.generation=0;this.queue=Promise.resolve();this.fillerCache=new Map();this.fillerIndex=0;this.waiting=false;}
+  constructor(root,settings,send,{silent=false,workerRoot=root,nativeBundle=path.join(root,'.local/pocket-bundle')}={}){this.root=root;this.workerRoot=workerRoot;this.nativeBundle=nativeBundle;this.settings=settings;this.send=send;this.silent=silent;this.pending=new Map();this.serial=0;this.proc=null;this.state='off';this.generation=0;this.queue=Promise.resolve();this.fillerCache=new Map();this.fillerIndex=0;this.waiting=false;}
   reference(){const reference=this.settings.data.voiceReference||'alba';return ['alba','marius','cosette'].includes(reference)?reference:path.resolve(this.root,reference);}
   fillerPath(text){
     let reference='';if(this.settings.data.voiceEngine==='pocket'){const file=this.reference();try{const stat=fs.statSync(file),stamp=`${file}:${stat.size}:${stat.mtimeMs}`;if(this.referenceStamp!==stamp){this.referenceStamp=stamp;this.referenceHash=crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');}reference=this.referenceHash;}catch{reference=file;}}
     let runtime='';try{runtime=fs.readFileSync(path.join(this.root,'.local','pocket-runtime.json'),'utf8');}catch{}
+    try{runtime+=fs.readFileSync(path.join(this.nativeBundle,'manifest.json'),'utf8');}catch{}
     const key=crypto.createHash('sha256').update(`${this.settings.data.voiceEngine}:${this.settings.data.voiceStyle}:${runtime}:${reference}:${text}:v3`).digest('hex');return path.join(this.root,'.cache','voice-fillers',key+'.wav');
   }
   cachedFiller(filler){
@@ -59,9 +60,10 @@ class Voice {
     if(!pocket&&!fs.existsSync(python)){this.state='unavailable';this.send('status',{voice:this.state});return;}
     this.state='loading';this.send('status',{voice:'loading'});
     const log=fs.openSync(path.join(this.root,'.local','voice.log'),'a');
-    const args=['-u',path.join(this.workerRoot,'app','voice',pocket?'pocket_worker.py':this.settings.data.voiceEngine==='kokoro'?'kokoro_worker.py':'companion_worker.py')];
-    if(pocket){args.push('--voice',this.reference());if(runtime.config)args.push('--config',runtime.config);}
-    this.proc=spawn(python,args,{cwd:this.root,windowsHide:true,stdio:['pipe','pipe',log],env:{...process.env,PYTHONUTF8:'1',PYTHONIOENCODING:'utf-8'}});
+    this.nativeWorker=pocket&&!runtime.python&&!process.env.VTOMO_POCKET_PYTHON&&!process.env.MARCY_POCKET_PYTHON&&fs.existsSync(path.join(this.nativeBundle,'pocket-tts.exe'));
+    const args=this.nativeWorker?[path.join(this.workerRoot,'app','voice','pocket_native.cjs'),'--bundle',this.nativeBundle,'--data',this.root,'--voice',this.reference()]:['-u',path.join(this.workerRoot,'app','voice',pocket?'pocket_worker.py':this.settings.data.voiceEngine==='kokoro'?'kokoro_worker.py':'companion_worker.py')];
+    if(pocket&&!this.nativeWorker){args.push('--voice',this.reference());if(runtime.config)args.push('--config',runtime.config);}
+    this.proc=spawn(this.nativeWorker?process.execPath:python,args,{cwd:this.root,windowsHide:true,stdio:['pipe','pipe',log],env:{...process.env,...(this.nativeWorker?{ELECTRON_RUN_AS_NODE:'1'}:{}),VTOMO_DATA_DIR:this.root,PYTHONUTF8:'1',PYTHONIOENCODING:'utf-8'}});
     const worker=this.proc;
     fs.closeSync(log);
     readline.createInterface({input:this.proc.stdout}).on('line',line=>{
@@ -114,6 +116,6 @@ class Voice {
     });
   }
   stop({keepFiller=false,keepSpeech=false}={}){this.endWaiting();this.generation++;this.send('stop-audio',{keepFiller,keepSpeech});for(const [id,p] of this.pending){if(this.settings.data.voiceEngine==='pocket'&&this.proc?.stdin?.writable)this.proc.stdin.write(JSON.stringify({command:'cancel',id})+'\n');clearTimeout(p.timer);p.reject(new Error('Speech cancelled.'));}this.pending.clear();}
-  dispose(){clearTimeout(this.warmTimer);this.stop();const worker=this.proc;this.proc=null;this.state='off';worker?.kill();}
+  dispose(){clearTimeout(this.warmTimer);this.stop();const worker=this.proc,native=this.nativeWorker;this.proc=null;this.state='off';if(worker&&native&&process.platform==='win32'){const killer=spawn('taskkill',['/PID',String(worker.pid),'/T','/F'],{windowsHide:true,stdio:'ignore'});killer.on('error',()=>worker.kill());}else worker?.kill();}
 }
 module.exports={Voice};

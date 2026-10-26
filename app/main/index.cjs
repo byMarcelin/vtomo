@@ -254,7 +254,7 @@ function createOverlay(){
   win.webContents.on('render-process-gone',(_e,d)=>fs.appendFileSync(path.join(LOCAL,'app.log'),JSON.stringify(d)+'\n'));
   win.webContents.on('console-message',event=>{if(event.level==='error'||event.level>=2)fs.appendFileSync(path.join(LOCAL,'renderer.log'),event.message+'\n');});
   win.once('ready-to-show',()=>{if(onboardingActive)win.show();else{dock();if(!poseCheck)win.showInactive();}});
-  win.on('close',event=>{if(onboardingActive){quitting=true;app.quit();return;}if(!quitting){event.preventDefault();win.showInactive();}});
+  win.on('close',event=>{if(onboardingActive&&!quitting){quitting=true;app.quit();return;}if(!quitting){event.preventDefault();win.showInactive();}});
   win.on('hide',()=>{if(!quitting&&!onboardingActive){unexpectedHides++;win.showInactive();win.moveTop();}});
   win.webContents.on('did-start-loading',()=>{desktopReady=false;presented=false;cancelDesktop();const job=modelAnalysis.active;if(job){clearTimeout(job.timer);modelAnalysis.queue.set(job.model.path,job);modelAnalysis.active=null;}});
   win.loadURL('marcy://app/index.html');
@@ -443,9 +443,7 @@ app.whenReady().then(async()=>{
   if(qaProfile)app.setAccessibilitySupportEnabled(true);
   session.defaultSession.setPermissionCheckHandler((_wc,permission)=>permission==='media');
   session.defaultSession.setPermissionRequestHandler((_wc,permission,cb)=>cb(permission==='media'));
-  const freshInstall=!fs.existsSync(path.join(LOCAL,'settings.json'));
   settings=new Settings(LOCAL,safeStorage,{vault:qaProfile?'credentials-qa.bin':'credentials.bin',file:process.argv.includes('--onboarding-check')?`settings-onboarding-${process.pid}.json`:qaProfile?'settings-qa.json':'settings.json'});
-  if(app.isPackaged&&freshInstall)settings.save({voiceEngine:'system'});
   if(obsCheck)settings.save({obsEnabled:true});
   if(process.argv.includes('--task-ui-check'))settings.save({tasksEnabled:true,focusGuard:false});
   obsSource=new ObsSource({directory:LOCAL,onDemand:data=>{if(win&&!win.isDestroyed())win.webContents.send('obs-demand',data);},onChange:info=>send('status',{obs:info})});
@@ -486,7 +484,7 @@ app.whenReady().then(async()=>{
     }catch(error){fs.writeFileSync(path.join(LOCAL,'api-check.json'),JSON.stringify({ok:false,checkedAt,connection,error:error.message,events},null,2));}
     app.quit();return;
   }
-  voice=new Voice(DATA,settings,send,{silent,workerRoot:runtime.workerRoot});voice.start();
+  voice=new Voice(DATA,settings,send,{silent,workerRoot:runtime.workerRoot,nativeBundle:app.isPackaged?path.join(process.resourcesPath,'voice'):path.join(ROOT,'.local/pocket-bundle')});voice.start();
   models=new ModelLibrary(DATA);
   for(const file of ['Marcy.vrm','Marcy6.vrm']){
     const source=path.join(ROOT,file),dest=path.join(DATA,'models',file);
@@ -652,10 +650,14 @@ app.whenReady().then(async()=>{
       if(packaged){
         const empty=models.list().length===0;startNative();
         for(let i=0;i<100&&!nativeInputReady;i++)await pause(150);
-        const info={packaged:app.isPackaged,version:app.getVersion(),dataOutsideInstall:!DATA.startsWith(ROOT),modelsDirectory:models.dir,emptyLibrary:empty,nativeReady:nativeInputReady,nativeExists:fs.existsSync(runtime.native),voiceEngine:settings.data.voiceEngine,workerExists:fs.existsSync(path.join(runtime.workerRoot,'app/voice/pocket_worker.py'))};
+        const info={packaged:app.isPackaged,version:app.getVersion(),dataOutsideInstall:!DATA.startsWith(ROOT),modelsDirectory:models.dir,emptyLibrary:empty,nativeReady:nativeInputReady,nativeExists:fs.existsSync(runtime.native),voiceEngine:settings.data.voiceEngine,bundledVoice:fs.existsSync(path.join(process.resourcesPath,'voice/model.safetensors'))&&fs.existsSync(path.join(process.resourcesPath,'voice/pocket-tts.exe')),workerExists:fs.existsSync(path.join(runtime.workerRoot,'app/voice/pocket_worker.py'))};
         const branding=await win.webContents.executeJavaScript('({onboarding:!document.getElementById("onboarding").hidden,logo:[...document.querySelectorAll(".onboard-wordmark img")].every(i=>i.complete&&i.naturalWidth>0),errors:window.__marcyDiagnostics.errors})');
+        if(process.argv.includes('--voice-bundle-check')){
+          const probe=new Voice(DATA,settings,()=>{},{workerRoot:runtime.workerRoot,nativeBundle:path.join(process.resourcesPath,'voice')});
+          try{await probe.ready();const result=await probe.synth('Local voice is ready.','neutral'),wav=Buffer.from(result.data,'base64');info.bundledVoiceReady=wav.length>1000&&wav.toString('ascii',0,4)==='RIFF';}finally{probe.dispose();}
+        }
         let imported=true;if(process.env.VTOMO_TEST_MODEL){const model=models.import([process.env.VTOMO_TEST_MODEL])[0];imported=!!new ModelLibrary(DATA).get(model);}
-        fs.writeFileSync(path.join(LOCAL,'package-check.json'),JSON.stringify({ok:info.packaged&&info.dataOutsideInstall&&info.emptyLibrary&&info.nativeReady&&info.workerExists&&info.voiceEngine==='system'&&branding.onboarding&&branding.logo&&!branding.errors.length&&imported,info,branding,imported},null,2));
+        fs.writeFileSync(path.join(LOCAL,'package-check.json'),JSON.stringify({ok:info.packaged&&info.dataOutsideInstall&&info.emptyLibrary&&info.nativeReady&&info.workerExists&&info.voiceEngine==='pocket'&&info.bundledVoice&&info.bundledVoiceReady!==false&&branding.onboarding&&branding.logo&&!branding.errors.length&&imported,info,branding,imported},null,2));
       }else{
         openSettings();
         for(let i=0;i<160;i++){if(await settingsWin.webContents.executeJavaScript('document.querySelectorAll("#settings-models .model-thumbnail").length===document.querySelectorAll("#settings-models .model-card").length && [...document.querySelectorAll("#settings-models .model-thumbnail")].every(i=>i.complete&&i.naturalWidth) && !document.getElementById("settings-preview-status").textContent && !document.getElementById("settings-model-preview").hidden'))break;await pause(250);}

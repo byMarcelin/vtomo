@@ -1,0 +1,37 @@
+{
+  "version": "kyutai-pocket-v4.0.1-english-alba",
+  "engine": {
+    "url": "https://github.com/kyutai-labs/pocket-tts/releases/download/v4.0.1/pocket-tts-3.3.0-x86_64-pc-windows-msvc.zip",
+    "sha256": "98753041f2e65744b989776f87bccb93f1f574a08afe1890c5427ec94cd6309c",
+    "bytes": 7914990,
+    "directory": "pocket-tts-3.3.0-x86_64-pc-windows-msvc",
+    "executableSha256": "813cabfc2f8fc7a4e5310deda6025426b3164610dd9f3c3098a6078e5cc1895a",
+    "licenseSha256": "36516aefdc84c5d5a1e7485425913a22dbda69eb1930c5e84d6ae4972b5194b9"
+  },
+  "files": [
+    {
+      "name": "model.safetensors",
+      "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/a7056f505a4a8ca72d8b5fb1440071d6f1a35739/languages/english/model.safetensors?download=true",
+      "sha256": "4c56cbd171c63e8a26ea61f5d48b8a0cd8f3c51f4652c0ab9a19bfcced8c931d",
+      "bytes": 219029196
+    },
+    {
+      "name": "alba.safetensors",
+      "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/a7056f505a4a8ca72d8b5fb1440071d6f1a35739/languages/english/embeddings/alba.safetensors?download=true",
+      "sha256": "5850f417028fb2bf6de31e5e395e56ee7a21ac0e52ef31aebd4a6a2847d72e9c",
+      "bytes": 6244152
+    },
+    {
+      "name": "tokenizer.json",
+      "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/00eac05ed3d16bdc3f6b5d598874019c34a89214/languages/english/tokenizer.json?download=true",
+      "sha256": "f498428e1eafee50492f7be13dc9bfafcfc12e508cd0eb1b01c92ecd5d8c6687",
+      "bytes": 245020
+    },
+    {
+      "name": "config-template.yaml",
+      "url": "https://raw.githubusercontent.com/kyutai-labs/pocket-tts/v4.0.1/pocket_tts/config/english.yaml",
+      "sha256": "8d0995b68708db77558b1a385df1fca7fd2f3d240da7619f864a9d37a7154af6",
+      "bytes": 1652
+    }
+  ]
+}

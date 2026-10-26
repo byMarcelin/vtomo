@@ -2,7 +2,7 @@
 import argparse, base64, contextlib, hashlib, io, json, os, queue, sys, threading, time, wave
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(os.environ.get('VTOMO_DATA_DIR', Path(__file__).resolve().parents[2]))
 OUTPUT = sys.stdout
 LOCK = threading.Lock()
 

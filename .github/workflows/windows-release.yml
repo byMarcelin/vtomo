@@ -35,7 +35,7 @@ jobs:
         shell: pwsh
         run: |
           $env:VTOMO_TEST_DATA_DIR = Join-Path $env:RUNNER_TEMP 'vtomo-package-check'
-          Start-Process -FilePath (Resolve-Path release/win-unpacked/Vtomo.exe).Path -ArgumentList '--package-check','--silent','--mock' -WindowStyle Hidden -Wait
+          Start-Process -FilePath (Resolve-Path release/win-unpacked/Vtomo.exe).Path -ArgumentList '--package-check','--voice-bundle-check','--silent','--mock' -WindowStyle Hidden -Wait
           $report = Get-Content (Join-Path $env:VTOMO_TEST_DATA_DIR '.local/package-check.json') -Raw | ConvertFrom-Json
           if (-not $report.ok) { throw ('Packaged app check failed: ' + ($report | ConvertTo-Json -Depth 6)) }
       - name: Create checksums

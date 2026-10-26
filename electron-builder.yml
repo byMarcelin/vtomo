@@ -2,6 +2,7 @@ appId: io.github.bymarcelin.vtomo
 productName: Vtomo
 asar: true
 npmRebuild: false
+compression: maximum
 directories:
   output: release
   buildResources: assets/brand
@@ -23,7 +24,10 @@ extraResources:
     filter: ['**/*', '!**/*.pdb']
   - from: app/voice
     to: app/voice
-    filter: ['*.py', 'requirements*.txt']
+    filter: ['*.py', '*.cjs', 'requirements*.txt']
+  - from: .local/pocket-bundle
+    to: voice
+    filter: ['pocket-tts.exe', 'model.safetensors', 'tokenizer.json', 'alba.safetensors', 'config-template.yaml', 'manifest.json', 'LICENSE*', 'NOTICE*']
 win:
   icon: assets/brand/vtomo.ico
   target:
@@ -32,6 +36,7 @@ win:
     - target: portable
       arch: [x64]
 nsis:
+  differentialPackage: false
   artifactName: Vtomo-${version}-Setup-${arch}.${ext}
   oneClick: false
   perMachine: false

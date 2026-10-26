@@ -1,4 +1,4 @@
-const fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process');
+const fs=require('node:fs'),path=require('node:path');
 const tag=process.env.RELEASE_TAG||process.argv[2]||'',version=tag.replace(/^v/,'');
 if(!/^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?$/.test(version))throw new Error('Use a release tag such as v1.2.3 or v1.2.3-beta.1.');
 const root=path.resolve(__dirname,'..');

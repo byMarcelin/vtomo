@@ -17,7 +17,7 @@ class FocusGuard{
       const browser=/chrome|msedge|firefox|brave|opera|vivaldi/i.test(snapshot.app||'');
       const allowed=within&&this.settings.data.desktopControl&&config.focusGuardMode!=='remind'&&((decision.action==='return_to_work'&&target.role==='work_control')||(decision.action==='close_tab'&&target.role==='tab_close'&&config.focusGuardMode==='close_tab'&&browser));
       this.lastIntervention=this.clock();this.say({text:decision.message.slice(0,240),emotion:'soft'});
-      if(allowed){const result=await this.perform({kind:'click',x:Math.round(target.x),y:Math.round(target.y)},snapshot,controller.signal);this.state?.({phase:'acted',action:decision.action,ok:!!result?.ok});}
+      if(allowed){const result=await this.perform({kind:'click',x:Math.round(target.x),y:Math.round(target.y)},snapshot,controller.signal,decision);this.state?.({phase:'acted',action:decision.action,ok:!!result?.ok});}
       else this.state?.({phase:'reminded',action:'remind'});
     }catch(error){if(error.name!=='AbortError')this.state?.({phase:'error',message:error.message});}
     finally{if(epoch===this.epoch)this.busy=false;}

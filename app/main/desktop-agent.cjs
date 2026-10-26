@@ -17,7 +17,7 @@ class DesktopAgent {
     if(withScreen){try{snapshot=await this.capture();}catch{}}
     let first=await this.decide({text,snapshot,allowDesktop:enabled&&!!snapshot,...(previous?{task:{...previous,updates:[...(previous.updates||[]),text],step:0}}:{})});
     if(epoch!==this.epoch)return {reply:{text:'Task stopped.',emotion:'neutral'}};
-    const requested=!!previous||isDesktopRequest(text)||!!first.action;
+    const requested=!!previous||!first.taskResult&&(isDesktopRequest(text)||!!first.action);
     if(requested)this.record.start(text,previous);
     if(requested&&enabled&&snapshot){try{first=await this.requireNext(first,snapshot,epoch,'The user already requested this task. No tool has executed yet. Act now or identify genuinely missing information.');}catch(error){this.record.finish('paused');throw error;}}
     if(epoch!==this.epoch)return {reply:first.reply};

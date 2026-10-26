@@ -47,7 +47,8 @@ let scrollGesture=null;
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),avatarMeshes=[];
 const diagnostics=window.__marcyDiagnostics={avatarLoaded:false,errors:[],frames:0,expressionNames:[]};
 diagnostics.annotateScreenshot=annotateScreenshot;
-const settingsKeys=['personality','ambient','ambientScreen','ambientMinutes','typingReactions','voice','voiceEngine','voiceStyle','volume','focusTracking','screenWithChat','desktopControl','scale','model','autoAnalyzeModels','obsEnabled','focusGuard','focusGuardMinutes','focusGuardMode'];
+let taskListState={items:[],activeId:null,daily:{completed:0,due:0,overdue:0}};
+const settingsKeys=['personality','ambient','ambientScreen','ambientMinutes','typingReactions','voice','voiceEngine','voiceStyle','volume','focusTracking','screenWithChat','desktopControl','scale','model','autoAnalyzeModels','obsEnabled','focusGuard','focusGuardMinutes','focusGuardMode','tasksEnabled'];
 
 function showBubble(text,emotion='neutral',note='',keep=false){
   clearTimeout(bubbleTimer);$('speech-text').textContent=text;$('speech-note').textContent=note;$('speech').classList.remove('hidden');
@@ -61,8 +62,9 @@ function updatePreferences(data){
   const name=preferences.onboarded?preferences.name:'';document.title=name||'Companion';$('speaker').textContent=name.toLocaleUpperCase();$('companion-name').textContent=name;
   $('companion').setAttribute('aria-label',`${name||'Your'} desktop companion`);$('chat-input').setAttribute('aria-label',`Message ${name||'your companion'}`);$('pose').setAttribute('aria-label',`Play with ${name||'her'}`);
   $('settings-identity').textContent=name?`YOUR DESKTOP COMPANION · ${name.toLocaleUpperCase()}`:'YOUR DESKTOP COMPANION';$('settings-subtitle').textContent=name?`${name}’s personality, voice, and little corner of your world.`:'Her personality, her voice, your little corner.';
-  $('name-initial').textContent=name?Array.from(name)[0]:'✦';$('locked-name').textContent=name;$('desktop-control-label').textContent=`Let ${name||'her'} do desktop tasks`;$('hide-companion').textContent=`Bring ${name||'her'} forward`;$('quit').textContent=`Quit ${name||'companion'}`;
+  $('name-initial').textContent=name?Array.from(name)[0]:'✦';$('locked-name').textContent=name||'Your companion';$('desktop-control-label').textContent=`Let ${name||'her'} do desktop tasks`;$('hide-companion').textContent=`Bring ${name||'her'} forward`;$('quit').textContent=`Quit ${name||'companion'}`;
   $('startup-title').textContent=name?`${name} is loading.`:'One little moment.';
+  renderDockTasks(taskListState);
   if(currentPcm)currentPcm.gain.gain.value=preferences.volume;
   if(isSettings){
     for(const key of settingsKeys){const el=$('s-'+key);if(!el)continue;if(el.type==='checkbox')el.checked=!!preferences[key];else el.value=preferences[key];}
@@ -441,7 +443,7 @@ function animate(){
   });
   if(taskState.target)interactionPoints.push(taskState.target);
   for(const p of magicGrip.history){const s=p.clone().project(camera);interactionPoints.push({x:(s.x+1)*innerWidth/2,y:(1-s.y)*innerHeight/2});}
-  if(!booting)interactionShape.update(interactionPoints,taskState,[$('dock'),$('speech'),$('task-status'),$('click-target')]);
+  if(!booting)interactionShape.update(interactionPoints,taskState,[$('dock'),$('speech'),$('task-dock'),$('task-status'),$('click-target')]);
   if(taskState.contact){
     diagnostics.lastContact={...taskState.contact,error:diagnostics.handError,preview:taskState.contact.id==='preview'};
     if(taskState.contact.id!=='preview'){
@@ -549,7 +551,8 @@ function avatarHit(x,y){
 }
 function bindSettings(){
   void api.getTasks().then(renderTasks);
-  $('task-form').onsubmit=async event=>{event.preventDefault();const result=await api.manageTask({operation:'add_task',title:$('task-title').value,workApp:$('task-work-app').value});if(result.ok){$('task-title').value='';$('task-work-app').value='';renderTasks(result.tasks);}else $('tasks-status').textContent=result.error;};
+  $('s-tasksEnabled').onchange=()=>api.saveSettings({tasksEnabled:$('s-tasksEnabled').checked});
+  $('task-form').onsubmit=async event=>{event.preventDefault();const result=await api.manageTask({operation:'add_task',title:$('task-title').value,workApp:$('task-work-app').value,...($('task-due-at').value?{dueAt:new Date($('task-due-at').value).toISOString()}:{})});if(result.ok){$('task-title').value='';$('task-work-app').value='';$('task-due-at').value='';renderTasks(result.tasks);}else $('tasks-status').textContent=result.error;};
   $('pause-focus').onclick=async()=>{const result=await api.manageTask({operation:'pause_focus'});if(result.ok)renderTasks(result.tasks);};
   for(const key of ['focusGuard','focusGuardMinutes','focusGuardMode'])$('s-'+key).onchange=async()=>{await api.saveSettings({focusGuard:$('s-focusGuard').checked,focusGuardMinutes:Number($('s-focusGuardMinutes').value),focusGuardMode:$('s-focusGuardMode').value});$('tasks-status').textContent=$('s-focusGuard').checked?'Focus companion is on for your active task.':'Focus companion is off.';};
   void api.appInfo().then(info=>{$('app-version').textContent=`Vtomo ${info.version}`;});
@@ -612,14 +615,23 @@ api.on('outfit-change',data=>{
   }else if(data.phase==='cancel'&&wardrobeChange?.id===data.id){const change=wardrobeChange;change.cancelled=true;if(!change.swapping||change.committed)change.walk.return();if(data.message)errorMessage(data.message);}
 });
 function renderTasks(state){
+  taskListState=state;$('task-daily-summary').textContent=`Today: ${state.daily.completed} completed · ${state.daily.due} still due · ${state.daily.overdue} overdue`;
   const container=$('task-list');container.replaceChildren();
   if(!state.items.length){const empty=document.createElement('p');empty.className='help';empty.textContent='No tasks yet. “I’m working on…” is a good place to start.';container.append(empty);}
-  for(const task of state.items){const row=document.createElement('div');row.className='task-row'+(task.status==='done'?' complete':'')+(state.activeId===task.id?' focused':'');const text=document.createElement('div');const title=document.createElement('strong');title.textContent=task.title;const detail=document.createElement('small');detail.textContent=task.status==='done'?'Completed':(state.activeId===task.id?'Focusing · ':'')+(task.workApp||'Pending')+(task.dueAt?' · '+new Date(task.dueAt).toLocaleString():'');text.append(title,detail);row.append(text);
+  for(const task of state.items){const row=document.createElement('div');row.className='task-row'+(task.status==='done'?' complete':'')+(state.activeId===task.id?' focused':'');const text=document.createElement('div');const title=document.createElement('strong');title.textContent=task.title;const detail=document.createElement('small');detail.textContent=task.status==='done'?'Completed':(state.activeId===task.id?'Focusing · ':'')+(task.workApp||'Pending')+(task.dueAt?' · '+new Date(task.dueAt).toLocaleString():'');text.append(title,detail);row.append(text);if(task.status!=='done')row.append(dueInput(task));
     const action=(label,operation)=>{const button=document.createElement('button');button.type='button';button.className='subtle-button';button.textContent=label;button.onclick=async()=>{const result=await api.manageTask({operation,id:task.id});if(result.ok)renderTasks(result.tasks);else $('tasks-status').textContent=result.error;};row.append(button);};
     if(task.status!=='done'){action(state.activeId===task.id?'Active':'Focus','focus_task');action('Done','complete_task');}action('×','remove_task');container.append(row);
   }
 }
-api.on('tasks:updated',state=>{if(isSettings)renderTasks(state);});
+function dueInput(task,compact=false){const date=document.createElement('input');date.type='datetime-local';date.className=compact?'dock-task-date':'task-due-date';date.setAttribute('aria-label','Due date for '+task.title);if(task.dueAt){const local=new Date(task.dueAt);local.setMinutes(local.getMinutes()-local.getTimezoneOffset());date.value=local.toISOString().slice(0,16);}date.onchange=async()=>{const result=await api.manageTask({operation:'update_task',id:task.id,dueAt:date.value?new Date(date.value).toISOString():null});if(!result.ok){if(isSettings)$('tasks-status').textContent=result.error;else $('task-dock-note').textContent=result.error;}};return date;}
+function renderDockTasks(state){
+  taskListState=state;const panel=$('task-dock');panel.hidden=!preferences.tasksEnabled||!state.items.length;if(panel.hidden||isSettings)return;
+  $('task-dock-today').textContent=state.daily.completed+' done today';const list=$('task-dock-list');list.replaceChildren();
+  const pending=state.items.filter(task=>task.status==='pending').sort((a,b)=>Number(b.id===state.activeId)-Number(a.id===state.activeId));
+  if(!pending.length){const empty=document.createElement('p');empty.className='dock-tasks-empty';empty.textContent='All caught up for now.';list.append(empty);}
+  for(const task of pending){const row=document.createElement('div');row.className='dock-task'+(task.id===state.activeId?' active':'');const name=document.createElement('strong');name.textContent=task.title;row.append(name);const controls=document.createElement('div');controls.className='dock-task-controls';const focus=document.createElement('button');focus.type='button';focus.textContent=task.id===state.activeId?'Working on it':'Work on it';focus.disabled=task.id===state.activeId;focus.onclick=()=>api.manageTask({operation:'focus_task',id:task.id});const done=document.createElement('button');done.type='button';done.textContent='Done ✓';done.onclick=()=>api.manageTask({operation:'complete_task',id:task.id});controls.append(focus,done);row.append(controls,dueInput(task,true));list.append(row);}
+}
+api.on('tasks:updated',state=>{if(isSettings)renderTasks(state);else renderDockTasks(state);});
 api.on('task-celebration',()=>{if(isSettings||booting)return;setTimeout(()=>{if(taskState?.busy||wardrobeChange||!poses)return;pauseDanceForConversation();setMood('happy',4500);poses.play('raise2',true);document.body.classList.add('task-celebrating');setTimeout(()=>document.body.classList.remove('task-celebrating'),4200);},350);});
 function renderMemories(list){
   const container=$('memory-list');container.replaceChildren();
@@ -738,7 +750,7 @@ async function init(){
   $('startup-quit').onclick=()=>api.action('quit');
   if(isSettings){booting=false;$('startup-screen').hidden=true;document.body.classList.add('settings');$('companion').hidden=true;$('settings-page').hidden=false;bindSettings();}
   else{document.body.classList.add('booting');bindOverlay();const updateLoadingShape=()=>{if(booting&&!document.body.classList.contains('onboarding-open')){const r=$('startup-screen').getBoundingClientRect();api.interactionShape([{x:r.x-10,y:r.y-10,width:r.width+20,height:r.height+20}]);}};new ResizeObserver(updateLoadingShape).observe($('startup-screen'));window.addEventListener('resize',updateLoadingShape);updateLoadingShape();}
-  const result=await api.ready();desktop=result.desktop||{};updatePreferences(result.settings);voiceState=result.voiceState;baselineMood=result.mood?.emotion||'neutral';
+  const result=await api.ready();desktop=result.desktop||{};updatePreferences(result.settings);if(result.tasks){if(isSettings)renderTasks(result.tasks);else renderDockTasks(result.tasks);}if(!isSettings)setInterval(()=>{if(preferences.tasksEnabled)void api.getTasks().then(renderDockTasks);},60000);voiceState=result.voiceState;baselineMood=result.mood?.emotion||'neutral';
   if(result.obs){showObsInfo(result.obs);if(!isSettings)obsExporter.demand({active:result.obs.clients>0,fps:result.obs.fps});}
   if(isSettings){$('character-description').textContent=result.appearance||'';await refreshSettingsModels();window.scrollTo(0,0);return;}
   try{

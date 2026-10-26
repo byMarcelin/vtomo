@@ -158,6 +158,29 @@ internal static class DesktopInput
     static void Command(JsonElement command)
     {
         string id=command.GetProperty("id").GetString()??"",kind=command.GetProperty("command").GetString()??"";
+        if(kind=="browser-tab-target"){
+            try{
+                var foreground=GetForegroundWindow();GetWindowThreadProcessId(foreground,out uint processId);
+                var process=System.Diagnostics.Process.GetProcessById((int)processId).ProcessName;
+                if(!new[]{"chrome","msedge","firefox","brave","opera","vivaldi"}.Contains(process.ToLowerInvariant())){Reply(id,false,"The foreground app is not a supported browser.");return;}
+                var root=System.Windows.Automation.AutomationElement.FromHandle(foreground);
+                var strip=root.FindFirst(System.Windows.Automation.TreeScope.Descendants,new System.Windows.Automation.PropertyCondition(System.Windows.Automation.AutomationElement.ControlTypeProperty,System.Windows.Automation.ControlType.Tab));
+                if(strip==null){Reply(id,false,"The browser did not expose its tab strip.");return;}
+                var tabs=strip.FindAll(System.Windows.Automation.TreeScope.Descendants,new System.Windows.Automation.PropertyCondition(System.Windows.Automation.AutomationElement.ControlTypeProperty,System.Windows.Automation.ControlType.TabItem));
+                if(tabs.Count<2){Reply(id,false,"The last browser tab is left open.");return;}
+                foreach(System.Windows.Automation.AutomationElement tab in tabs){
+                    if(!tab.TryGetCurrentPattern(System.Windows.Automation.SelectionItemPattern.Pattern,out var pattern)||!((System.Windows.Automation.SelectionItemPattern)pattern).Current.IsSelected)continue;
+                    var buttons=tab.FindAll(System.Windows.Automation.TreeScope.Descendants,new System.Windows.Automation.PropertyCondition(System.Windows.Automation.AutomationElement.ControlTypeProperty,System.Windows.Automation.ControlType.Button));
+                    foreach(System.Windows.Automation.AutomationElement button in buttons){
+                        var info=button.Current;
+                        if(info.IsOffscreen||!info.IsEnabled||!System.Text.RegularExpressions.Regex.IsMatch(info.Name??"",@"\b(close|fermer|schließen|cerrar)\b|إغلاق",System.Text.RegularExpressions.RegexOptions.IgnoreCase))continue;
+                        var r=info.BoundingRectangle;if(r.IsEmpty||r.Width<1||r.Height<1)continue;
+                        Console.WriteLine(JsonSerializer.Serialize(new{type="desktop-input",id,ok=true,window=foreground.ToInt64(),x=(int)(r.X+r.Width/2),y=(int)(r.Y+r.Height/2),tabs=tabs.Count}));return;
+                    }
+                }
+                Reply(id,false,"The selected tab has no verified close button.");
+            }catch{Reply(id,false,"The selected tab could not be verified.");}return;
+        }
         if(kind=="probe-window"){
             var p=new Point{X=command.GetProperty("x").GetInt32(),Y=command.GetProperty("y").GetInt32()};
             var window=GetAncestor(WindowFromPoint(p),2);

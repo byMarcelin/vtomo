@@ -27,7 +27,7 @@ const {runtimePaths}=require('./runtime-paths.cjs');
 const runtime=runtimePaths({packaged:app.isPackaged,sourceRoot:ROOT,resourcesPath:process.resourcesPath,appData:app.getPath('appData'),testData:process.argv.includes('--package-check')?process.env.VTOMO_TEST_DATA_DIR:undefined});
 const DATA=runtime.data,LOCAL=runtime.local;
 fs.mkdirSync(LOCAL,{recursive:true});
-const qaProfile=process.argv.some(arg=>['--ui-check','--package-check','--obs-check','--smoke-test','--pose-check','--standing-check','--walk-check','--arm-check','--wardrobe-check','--peek-check','--input-check','--agent-check','--interaction-check','--learning-check','--api-check','--onboarding-check','--personality-check'].includes(arg));
+const qaProfile=process.argv.some(arg=>['--task-ui-check','--ui-check','--package-check','--obs-check','--smoke-test','--pose-check','--standing-check','--walk-check','--arm-check','--wardrobe-check','--peek-check','--input-check','--agent-check','--interaction-check','--learning-check','--api-check','--onboarding-check','--personality-check'].includes(arg));
 app.setPath('userData',path.join(LOCAL,qaProfile?'qa-electron':'electron'));
 app.setPath('sessionData',path.join(LOCAL,qaProfile?'qa-session':'session'));
 app.setName('Vtomo');
@@ -61,7 +61,7 @@ const interactionCheck=process.argv.includes('--interaction-check');
 const learningCheck=process.argv.includes('--learning-check');
 const obsCheck=process.argv.includes('--obs-check');
 const poseCheck=process.argv.includes('--pose-check')||standingCheck;
-const smoke=process.argv.includes('--smoke-test')||poseCheck||walkCheck||armCheck||wardrobeCheck||peekCheck||inputCheck||agentCheck||interactionCheck||learningCheck||obsCheck;
+const smoke=process.argv.includes('--smoke-test')||process.argv.includes('--task-ui-check')||poseCheck||walkCheck||armCheck||wardrobeCheck||peekCheck||inputCheck||agentCheck||interactionCheck||learningCheck||obsCheck;
 const silent=process.argv.includes('--silent');
 const mock=process.argv.includes('--mock');
 const send=(type,data)=>{for(const w of [win,settingsWin])if(w&&!w.isDestroyed())w.webContents.send(type,data);};
@@ -109,7 +109,7 @@ async function walkAndClick(target=screen.getCursorScreenPoint(),options={}){
   if(paused||!desktopReady){send('error',{message:paused?`Resume ${settings.data.name} before sending her to click.`:`${settings.data.name} is still loading her motions.`});return;}
   if(desktopReturning&&!options.agent){send('error',{message:'Returning to the taskbar.'});return {ok:false,message:`${settings.data.name} is returning to the taskbar.`};}
   const display=screen.getDisplayNearestPoint(target),id=crypto.randomUUID();
-  const task=desktopTask={id,target,agent:!!options.agent,typeText:options.typeText,typeReplace:!!options.replace,scrollAmount:options.scrollAmount,guardFocus:options.guardFocus,started:Date.now(),phase:'prepare'};
+  const task=desktopTask={id,target,agent:!!options.agent,typeText:options.typeText,typeReplace:!!options.replace,scrollAmount:options.scrollAmount,guardFocus:options.guardFocus,guardTab:options.guardTab,started:Date.now(),phase:'prepare'};
   taskPassThrough();
   const completion=new Promise(resolve=>task.resolve=resolve);
   globalShortcut.register('Escape',()=>stopDesktopTask());
@@ -132,6 +132,7 @@ async function finishDesktop(id){
   const task=desktopTask;
   if(!task||task.id!==id||task.phase!=='walking')return {ok:false};
   if(task.guardFocus&&(!settings.data.focusGuard||task.guardFocus!==JSON.stringify([lastTelemetry.focus?.pid,lastTelemetry.focus?.title]))){cancelDesktop('Focus changed. Leaving this to you.');return {ok:false};}
+  if(task.guardTab){const target=await nativeInput({command:'browser-tab-target',id:crypto.randomUUID()}),point=screen.dipToScreenPoint(task.target);if(!target.ok||target.window!==task.nativeResult.window||Math.hypot(target.x-point.x,target.y-point.y)>4){cancelDesktop('The selected browser tab changed.');return {ok:false};}}
   task.phase='clicking';
   try{
     if(learningCheck&&task.scrollAmount!==undefined){
@@ -446,6 +447,7 @@ app.whenReady().then(async()=>{
   settings=new Settings(LOCAL,safeStorage,{vault:qaProfile?'credentials-qa.bin':'credentials.bin',file:process.argv.includes('--onboarding-check')?`settings-onboarding-${process.pid}.json`:qaProfile?'settings-qa.json':'settings.json'});
   if(app.isPackaged&&freshInstall)settings.save({voiceEngine:'system'});
   if(obsCheck)settings.save({obsEnabled:true});
+  if(process.argv.includes('--task-ui-check'))settings.save({tasksEnabled:true,focusGuard:false});
   obsSource=new ObsSource({directory:LOCAL,onDemand:data=>{if(win&&!win.isDestroyed())win.webContents.send('obs-demand',data);},onChange:info=>send('status',{obs:info})});
   await configureObs();
   app.setName('Vtomo');
@@ -526,11 +528,18 @@ app.whenReady().then(async()=>{
     available:()=>!mock&&!!startupResult&&!!apiConnection?.connected&&desktopReady&&!paused&&!hidden&&!brain.busy&&!desktopAgent?.running&&!desktopTask&&!desktopReturning&&!outfits.busy&&!lastTelemetry.focus?.password&&(lastTelemetry.idleMs||0)<180000,
     snapshot:async()=>{agentTargetWindow=null;const snapshot=await taskSnapshot();return {...snapshot,guardFocus:JSON.stringify([lastTelemetry.focus?.pid,lastTelemetry.focus?.title])};},
     assess:input=>brain.assessFocus(input),
-    perform:async(action,snapshot,signal)=>{if(signal.aborted||!settings.data.focusGuard||snapshot.guardFocus!==JSON.stringify([lastTelemetry.focus?.pid,lastTelemetry.focus?.title]))return {ok:false};const b=snapshot.display.bounds;const abort=()=>{if(desktopTask?.guardFocus)cancelDesktop('Focus check stopped.');releaseDesktop();};signal.addEventListener('abort',abort,{once:true});try{return await walkAndClick({x:Math.round(b.x+action.x*b.width/snapshot.width),y:Math.round(b.y+action.y*b.height/snapshot.height)},{agent:true,guardFocus:snapshot.guardFocus});}finally{signal.removeEventListener('abort',abort);releaseDesktop();}},
+    perform:async(action,snapshot,signal,decision)=>{
+      if(signal.aborted||!settings.data.focusGuard||snapshot.guardFocus!==JSON.stringify([lastTelemetry.focus?.pid,lastTelemetry.focus?.title]))return {ok:false};
+      const b=snapshot.display.bounds;let target={x:Math.round(b.x+action.x*b.width/snapshot.width),y:Math.round(b.y+action.y*b.height/snapshot.height)};
+      const closing=decision.action==='close_tab';
+      if(closing){const verified=await nativeInput({command:'browser-tab-target',id:crypto.randomUUID()});if(!verified.ok)return {ok:false};target=screen.screenToDipPoint({x:verified.x,y:verified.y});}
+      if(signal.aborted)return {ok:false};const abort=()=>{if(desktopTask?.guardFocus)cancelDesktop('Focus check stopped.');releaseDesktop();};signal.addEventListener('abort',abort,{once:true});
+      try{return await walkAndClick(target,{agent:true,guardFocus:snapshot.guardFocus,guardTab:closing});}finally{signal.removeEventListener('abort',abort);releaseDesktop();}
+    },
     say:reply=>{send('reply',{...reply,kind:'focus',hadScreenshot:true});voice.speak(reply.text,reply.emotion);},state:focus=>send('status',{focusGuard:focus})});
   const guardTimer=setInterval(()=>void focusGuard.tick(),10000);guardTimer.unref();
   tray=new Tray(nativeImage.createFromPath(path.join(ROOT,'assets/brand/icon-32.png')));tray.setToolTip(settings.data.name+' · Vtomo');tray.on('double-click',focusChat);rebuildTray();
-  handle('ready',()=>{return {obs:obsSource.info(),needsOnboarding:!settings.data.onboarded||!models.list(settings.data.avatarPath).some(m=>m.active),voiceState:voice.state,mood:brain.emotions.snapshot(),appearance:phrases.bank?.avatarPath===settings.data.avatarPath?phrases.bank.appearance:null,settings:{...settings.public(),silent,mock},mode:'overlay',smoke,desktop:desktopLayout(),memories:memory?memory.list():[]};});
+  handle('ready',()=>{return {obs:obsSource.info(),needsOnboarding:!settings.data.onboarded||!models.list(settings.data.avatarPath).some(m=>m.active),voiceState:voice.state,mood:brain.emotions.snapshot(),appearance:phrases.bank?.avatarPath===settings.data.avatarPath?phrases.bank.appearance:null,settings:{...settings.public(),silent,mock},mode:'overlay',smoke,desktop:desktopLayout(),tasks:tasks.snapshot(),memories:memory?memory.list():[]};});
   handle('startup:prepare',wrap(async input=>{
     if(smoke)return {voiceReady:false};
     if(process.argv.includes('--identity-check')){
@@ -684,6 +693,19 @@ app.whenReady().then(async()=>{
       for(let attempt=0;attempt<45;attempt++){
         const ready=await win.webContents.executeJavaScript('!!window.__marcyDiagnostics?.avatarLoaded || !!window.__marcyDiagnostics?.errors?.length');
         if(ready)break;await new Promise(resolve=>setTimeout(resolve,1000));
+      }
+      if(process.argv.includes('--task-ui-check')){
+        const title='Preview task · finish the little plan',item=tasks.add({title,workApp:'Notes'});send('tasks:updated',tasks.snapshot());
+        await win.webContents.executeJavaScript('document.getElementById("dock").classList.add("expanded")');await new Promise(resolve=>setTimeout(resolve,700));
+        const initial=await win.webContents.executeJavaScript('({visible:!document.getElementById("task-dock").hidden,opacity:getComputedStyle(document.getElementById("task-dock")).opacity,buttons:document.querySelectorAll(".dock-task button").length})');
+        await win.webContents.executeJavaScript('document.querySelector(".dock-task button").click()');await new Promise(resolve=>setTimeout(resolve,250));
+        const focused=tasks.activeId===item.id;
+        await win.webContents.executeJavaScript('(()=>{const input=document.querySelector(".dock-task-date");input.value="2026-12-01T18:00";input.dispatchEvent(new Event("change"));})()');await new Promise(resolve=>setTimeout(resolve,250));
+        const dated=!!tasks.resolve({id:item.id}).dueAt;
+        fs.writeFileSync(path.join(LOCAL,'task-panel.png'),(await win.webContents.capturePage()).toPNG());
+        await win.webContents.executeJavaScript('document.querySelectorAll(".dock-task button")[1].click()');await new Promise(resolve=>setTimeout(resolve,900));
+        const celebrating=await win.webContents.executeJavaScript('document.body.classList.contains("task-celebrating")'),completed=tasks.resolve({id:item.id}).status==='done';
+        fs.writeFileSync(path.join(LOCAL,'task-ui-check.json'),JSON.stringify({ok:initial.visible&&Number(initial.opacity)>.9&&focused&&dated&&completed&&celebrating,initial,focused,dated,completed,celebrating,daily:tasks.daily()},null,2));tasks.remove({id:item.id});
       }
       if(obsCheck){
         const info=obsSource.info(),size=desktopLayout(),source=new BrowserWindow({width:size.width,height:size.height,show:false,transparent:true,frame:false,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}});

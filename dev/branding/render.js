@@ -21,7 +21,7 @@ window.demo={async render(name,time=1.4){
   document.body.dataset.scene=name;await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(resolve));
   const useBlack=name==='desktop'||name==='dancing',pair=name==='overview',motion=name==='dancing'?'mate-dance_03':name==='onboarding'||pair?'Goodbye':name==='desktop-ui'?'overte-world-point-hold':name==='wardrobe'?'overte-happy':'overte-idle';
   const state=await (useBlack?black:white).draw(primaryStage,motion,time,useBlack&&name==='desktop'?-.18:0);
-  if(pair)await black.draw(secondaryStage,'overte-happy',1.4,.12);
+  if(pair)await black.draw(secondaryStage,'overte-world-point-hold',1.4,-.12);
   return {scene:name,...state,looks:pair?2:1,model:useBlack?'alternate':'primary'};
 }};
 await window.demo.render('desktop');window.demoReady=true;

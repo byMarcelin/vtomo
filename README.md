@@ -12,17 +12,17 @@
   <p><code>Windows 10/11</code> &nbsp; <code>Local voice</code> &nbsp; <code>Bring your own VRM</code> &nbsp; <code>MIT code</code></p>
 </div>
 
-![Voice, memory, desktop tools, outfits, dancing, and OBS in one little companion](assets/readme/overview.webp)
+![Tomo hanging out on an illustrative desktop](assets/readme/desktop.webp)
 
 <p align="center"><sub>Illustrative desktop, real local 3D render. No personal desktop content. Models and optional motion packs are not bundled.</sub></p>
 
-![Tomo hanging out on an illustrative desktop](assets/readme/desktop.webp)
+![Voice, memory, tasks, desktop tools, model switching, dancing, and OBS](assets/readme/overview.webp)
 
-Some days you want an assistant. Some days you just want somebody hanging out while you do your thing. Vtomo gives a VRM character a little corner of your desktop—with chat, local speech, memory, expressions, outfits, and optional desktop actions.
+Some days you want an assistant. Some days you just want somebody hanging out while you do your thing. Vtomo gives a VRM character a little corner of your desktop—with chat, local speech, memory, tasks, expressions, VRM model switching, and optional desktop actions.
 
 | Make it yours | Give them a voice | Let them hang out |
 | --- | --- | --- |
-| Import a VRM, choose a permanent name, and collect different looks. | Talk through DeepSeek, with local Pocket TTS or system speech. | Idle, react, follow your focus, or dance with an installed motion pack. |
+| Import a VRM, choose a permanent name, and collect different VRM models. | Talk through DeepSeek, with local Pocket TTS or system speech. | Idle, react, follow your focus, or dance with an installed motion pack. |
 
 ### A voice. A memory. A little personality.
 
@@ -38,19 +38,31 @@ Music-aware dance playback, expressive little reactions, and poses that give the
 
 ![A simulated Vtomo onboarding window with a locally rendered VRM preview and character import cards](assets/readme/onboarding.webp)
 
-Start with your own character. Onboarding handles the look, name, connection, and voice. Add more VRMs later and switch outfits from Settings or through chat. Optional appearance analysis describes new looks from a rendered model portrait.
+Start with your own character. Onboarding handles the look, name, connection, and voice. Add more VRMs later and switch complete VRM models from Settings or through chat. Optional appearance analysis describes new looks from a rendered model portrait.
 
-### “One sec. Getting changed.”
+### A new model. The same companion.
 
-![The white outfit beside a wardrobe with selectable VRM looks](assets/readme/wardrobe.webp)
+![The white model beside a wardrobe of selectable VRMs](assets/readme/wardrobe.webp)
 
-Ask for another outfit in chat, or pick one in **Settings → Wardrobe**. They step offscreen while the next model loads, then return wearing the new look. Each look is a VRM in your local collection.
+Switch between complete VRM models in real time, through chat or the model picker in **Settings**. A chat request lets the character choose a matching model from the local collection and step offscreen for the switch. This changes the entire model; it does not edit clothing meshes, materials, or colors.
 
 ### A little hand with the little things
 
-![Tomo beside a fictional theme editor, using a color input and Apply button](assets/readme/desktop-ui.webp)
+![Tomo beside a fictional notes app, typing and adding a task](assets/readme/desktop-ui.webp)
 
 Ask them to click a button, enter text, or scroll a panel. With screen sharing and desktop control enabled, they can work through several steps and check their progress. **Stop** or **Escape** cancels the task.
+
+## Download for Windows
+
+Open [Releases](https://github.com/byMarcelin/vtomo/releases) and choose **Vtomo-version-Setup-x64.exe** to install, or **Vtomo-version-Portable-x64.exe** to run without installing. Binary builds appear when a release is published. Both include the Windows helper and use the same app UI. No Node.js or .NET installation is needed to run them. System speech works out of the box; Pocket TTS is an optional local setup.
+
+Personal models, tasks, memories, and settings stay under `%APPDATA%\Vtomo`, separate from the installation. Bring your own VRM and DeepSeek key.
+
+## Tasks that stay close
+
+Tell them what you’re working on. Real task tools save the list; the panel above chat lets you choose **Work on it**, mark **Done**, and set deadlines. Completed tasks keep their date, power a daily summary, and trigger a little celebration. Tasks and memories can be managed in Settings.
+
+**Focus companion is off by default.** Turn it on and choose an active task to check your screen every 1–3 minutes. You can choose reminders, a return to the visible work app, or permission to close a clearly distracting browser tab. Work-related videos and research are allowed; uncertain checks leave you alone. Interventions have a cooldown. It never closes the whole browser. Actions also require desktop control; Stop or Escape cancels them.
 
 ## Quick start
 
@@ -65,7 +77,7 @@ npm run build
 npm start
 ```
 
-Import a `.vrm` during onboarding and add your DeepSeek API key. After the first build, **Start Vtomo.cmd** opens the app. The character's name is permanent; their look can change.
+Import a `.vrm` during onboarding and add your DeepSeek API key. For development, use `npm run dev`; use `npm start` after building. The character's name is permanent; their look can change.
 
 <details>
 <summary><strong>Set up local Pocket TTS</strong></summary>
@@ -77,11 +89,13 @@ python -m pip install -r app/voice/requirements-pocket.txt
 python app/voice/setup_pocket.py
 ```
 
-Follow the upstream model-access instructions if Pocket TTS requests authentication. A fresh setup uses Alba. To use your own reference recording:
+Follow the upstream model-access instructions if Pocket TTS requests authentication. A fresh Pocket setup uses Alba. Binary installs start with system speech. To use your own reference recording:
 
 ```sh
 npm start -- --voice path/to/reference.wav
 ```
+
+For a binary install, use the scripts in `resources/app/voice` with `setup_pocket.py --data-dir "%APPDATA%\Vtomo"`, then select Pocket in Settings.
 
 The worker preloads locally, streams speech, and caches repeated phrases. System speech is available in Settings. Model downloads and reference recordings stay out of Git.
 
@@ -103,9 +117,15 @@ Background control support varies by app. Custom controls may briefly need Windo
 
 ## What leaves your computer?
 
-**DeepSeek:** chat, screenshots you choose to share, and optional character portraits for appearance descriptions. Screen-aware ambient conversation is a separate setting.
+**DeepSeek:** chat, screen views you choose to share, optional character portraits, and periodic screen views while the opt-in Focus companion is enabled. Screen-aware ambient conversation is a separate setting.
 
 **Local:** rendering, speech generation, model files, and saved app state. The OBS link binds to your own computer and shares no desktop or chat panel. Keys, models, recordings, caches, and personal state are excluded from the repository.
+
+## Windows releases
+
+Publish a GitHub release with a version tag such as `v1.2.3`. The release workflow builds Windows x64 only and attaches an installer, a portable executable, and SHA-256 checksums to that release. Pushes and pull requests run checks without creating binary releases. The tag supplies the version shown in **Settings**.
+
+For a local binary build, use `npm run dist:win`. Output goes to the ignored `release/` folder. Current builds are unsigned.
 
 ## Build with us
 

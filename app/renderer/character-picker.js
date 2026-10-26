@@ -4,10 +4,10 @@ import {VRMLoaderPlugin,VRMUtils} from '@pixiv/three-vrm';
 import {ModelPortraits} from './model-portraits.js';
 import {posePreview} from './preview-pose.js';
 const portraits=new Map();let portraitQueue=Promise.resolve(),portraitRenderer;
-function thumbnail(model){
+function thumbnail(model,index){
   const key=model.path+':'+model.revision;
   if(!portraits.has(key)){
-    const pending=portraitQueue.catch(()=>{}).then(async()=>{portraitRenderer??=new ModelPortraits();return portraitRenderer.portrait(model,{posed:true});});
+    const pending=portraitQueue.catch(()=>{}).then(async()=>{portraitRenderer??=new ModelPortraits();return portraitRenderer.portrait({...model,previewPoseIndex:index},{posed:true});});
     portraits.set(key,pending);portraitQueue=pending;
     pending.catch(()=>portraits.delete(key));
   }
@@ -49,10 +49,10 @@ export function renderModelGrid(container,models,selected,onSelect){
     const button=document.createElement('button');button.type='button';button.className='model-card'+(model.path===selected?' selected':'');button.setAttribute('aria-pressed',String(model.path===selected));
     const art=document.createElement('span');art.className='model-art';art.style.setProperty('--model-hue',String(260+index*28%95));
     const loading=document.createElement('span');loading.className='model-loading';loading.textContent='Loading preview';art.append(loading);
-    void thumbnail(model).then(source=>{if(!button.isConnected)return;const image=document.createElement('img');image.src=source;image.alt='';image.className='model-thumbnail';art.replaceChildren(image);}).catch(()=>{});
+    void thumbnail(model,index).then(source=>{if(!button.isConnected)return;const image=document.createElement('img');image.src=source;image.alt='';image.className='model-thumbnail';art.replaceChildren(image);}).catch(()=>{});
     const name=document.createElement('strong');name.textContent=model.name;
     const detail=document.createElement('small');detail.textContent=(model.active?'Current look · ':'')+(model.size/1048576).toFixed(1)+' MB';
     const check=document.createElement('span');check.className='model-check';check.textContent=model.path===selected?'✓':'↗';
-    button.append(art,name,detail,check);button.onclick=()=>onSelect(model);container.append(button);
+    button.append(art,name,detail,check);button.onclick=()=>onSelect({...model,previewPoseIndex:index});container.append(button);
   }
 }

@@ -3,7 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {VRMAnimationLoaderPlugin,createVRMAnimationClip} from '@pixiv/three-vrm-animation';
 const motions=new Map();
 export async function posePreview(vrm,model){
-  const hash=Array.from(model.path).reduce((value,c)=>value+c.codePointAt(0),0),poses=[['Goodbye',1.5],['overte-happy',1.4],['overte-relaxed-2',1.2]], [file,time]=poses[hash%poses.length];
+  const hash=Array.from(model.path).reduce((value,c)=>value+c.codePointAt(0),0),poses=[['Goodbye',1.5],['overte-happy',1.4],['overte-world-point-hold',1.4]], [file,time]=poses[model.previewPoseIndex??hash%2];
   if(!motions.has(file)){
     const loader=new GLTFLoader();loader.register(parser=>new VRMAnimationLoaderPlugin(parser));
     const pending=loader.loadAsync('marcy://app/motions/'+file+'.vrma').then(gltf=>gltf.userData.vrmAnimations[0]);motions.set(file,pending);pending.catch(()=>motions.delete(file));

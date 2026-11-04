@@ -55,9 +55,49 @@
   <section class="settings-card">
     <div class="card-heading"><span class="card-num">02</span><h2>A voice of her own ♫</h2><span id="voice-status" class="pill">LOCAL VOICE</span></div>
     <div class="setting-row"><div><strong>Let her speak</strong><small>Replies animate her mouth as she talks.</small></div><label class="switch"><input id="s-voice" type="checkbox"><span></span></label></div>
-    <div class="field-grid"><label class="field">Voice engine<select id="s-voiceEngine"><option value="pocket">Pocket TTS · your voice, streamed</option><option value="kokoro">Kokoro 82M · previous voice</option><option value="kitten">Kitten Nano · previous voice</option><option value="system">Fast system voice · instant</option></select></label><label class="field">Her style<select id="s-voiceStyle"><option value="charming">Charming streamer</option><option value="bubbly">Bubbly anime</option><option value="soft">Soft sweetheart</option><option value="sassy">Playful &amp; sassy</option></select></label></div>
+    <div class="field-grid">
+      <label class="field">Voice engine<select id="s-voiceEngine">
+        <option value="phonon">Phonon 31M · ultra-fast, calm &amp; studio warm (Recommended)</option>
+        <option value="pocket">Pocket TTS · streaming &amp; voice cloning</option>
+        <option value="kokoro">Kokoro 82M · previous voice</option>
+        <option value="kitten">Kitten Nano · previous voice</option>
+        <option value="system">Fast system voice · female only</option>
+      </select></label>
+      <label class="field">Voice profile<select id="s-voiceReference">
+        <option value="Zoey">Zoey (Playful &amp; calm - Default)</option>
+      </select></label>
+    </div>
+    <div class="field-grid">
+      <label class="field">Her style<select id="s-voiceStyle">
+        <option value="charming">Charming streamer</option>
+        <option value="bubbly">Bubbly anime</option>
+        <option value="soft">Soft sweetheart</option>
+        <option value="sassy">Playful &amp; sassy</option>
+      </select></label>
+      <div class="setting-row" style="margin-top:0"><div><strong>Studio Warmth Mastering</strong><small>Proximity warmth (250Hz) &amp; softening to remove digital harshness.</small></div><label class="switch"><input id="s-studioWarmth" type="checkbox" checked><span></span></label></div>
+    </div>
     <label class="field inline">Volume<input id="s-volume" type="range" min="0" max="1" step="0.05"></label>
-    <p class="help">Windows downloads include Pocket TTS, its English model, and the Alba voice. No Python install or model download is needed. Speech preloads and streams locally on an AVX2-capable CPU. A configured custom Python voice remains supported. Style presets apply to the older voice engines.</p><p class="help voice-credit">Pocket TTS by Kyutai · Alba voice by Alba MacKenna · model and voice: CC BY 4.0. Full notices are included with the app.</p>
+
+    <div class="custom-voice-box">
+      <div class="custom-voice-header">
+        <strong>Voice Cloning &amp; Custom Audio Reference</strong>
+        <small>Upload reference audio and transcript. Automatically available for speech and cloning.</small>
+      </div>
+      <div class="custom-voice-inputs">
+        <input id="custom-voice-name" type="text" placeholder="Custom Voice Name (e.g. Marcy Sweet)" maxlength="40">
+        <textarea id="custom-voice-transcript" rows="2" placeholder="Audio transcript (optional, what is spoken in the audio sample)"></textarea>
+        <div class="custom-voice-actions">
+          <input type="file" id="custom-voice-file" accept="audio/*,.wav,.mp3,.m4a,.ogg" style="display:none">
+          <button type="button" id="btn-pick-voice-file" class="subtle-button">📁 Choose audio file…</button>
+          <span id="custom-voice-file-label" class="file-label">No file selected</span>
+          <button type="button" id="btn-save-custom-voice" class="subtle-button primary-accent">Save &amp; Use Custom Voice</button>
+        </div>
+        <p id="custom-voice-status" class="help" role="status"></p>
+      </div>
+    </div>
+
+    <p class="help">Phonon 31M runs with sub-second latency and natural human prosody. Studio warmth eliminates digital harshness. Female voices only. Custom reference audio enables voice cloning via Pocket TTS and custom embeddings.</p>
+    <p class="help voice-credit">Phonon 31M by Gradium · Pocket TTS by Kyutai · Alba by Alba MacKenna · CC BY 4.0</p>
     <button id="preview-voice" class="subtle-button">♫ Hear her voice</button>
   </section>
 

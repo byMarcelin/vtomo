@@ -2,6 +2,7 @@
 node_modules/
 .cache/
 .local/
+.local*/
 .checkpoints/
 dist/
 native/bin*/

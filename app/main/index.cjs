@@ -13,6 +13,7 @@ const {textOnlyConversation,outfitTopic}=require('./character.cjs');
 const {OutfitChanger}=require('./outfit-change.cjs');
 const {MemoryManager}=require('./memory.cjs');
 const {Voice}=require('./voice.cjs');
+const {CustomVoiceManager}=require('./custom-voices.cjs');
 const {PhraseBook}=require('./phrases.cjs');
 const {ModelLibrary}=require('./models.cjs');
 const {ModelObserver}=require('./model-observer.cjs');
@@ -37,7 +38,7 @@ if(qaProfile)app.commandLine.appendSwitch('force-renderer-accessibility','comple
 if(qaProfile)app.commandLine.appendSwitch('enable-features','UiaProvider');
 protocol.registerSchemesAsPrivileged([{scheme:'marcy',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true}}]);
 if(!app.requestSingleInstanceLock())app.exit(0);
-let win,settingsWin,tray,settings,brain,voice,helper,editorServer,memory,models,phrases,outfits,obsSource,tasks,focusGuard;
+let win,settingsWin,tray,settings,brain,voice,helper,editorServer,memory,models,phrases,outfits,obsSource,tasks,focusGuard,customVoices;
 let startupPromise=null,startupResult=null,startupGreeting=null,greetingSent=false,presented=false,onboardingActive=false;
 let modelObserver;const modelAnalysis={queue:new Map(),active:null};
 let lastTelemetry={},lastReaction=0,lastAmbient=Date.now(),ambientDue=Date.now()+30000,quietUntil=0,editor=null,paused=false,hidden=false,quitting=false;
@@ -485,6 +486,7 @@ app.whenReady().then(async()=>{
     app.quit();return;
   }
   voice=new Voice(DATA,settings,send,{silent,workerRoot:runtime.workerRoot,nativeBundle:app.isPackaged?path.join(process.resourcesPath,'voice'):path.join(ROOT,'.local/pocket-bundle')});voice.start();
+  customVoices=new CustomVoiceManager(DATA);
   models=new ModelLibrary(DATA);
   for(const file of ['Marcy.vrm','Marcy6.vrm']){
     const source=path.join(ROOT,file),dest=path.join(DATA,'models',file);
@@ -571,9 +573,9 @@ app.whenReady().then(async()=>{
     const {name,onboarded,greeted,avatarPath,...preferences}=patch||{};
     const onlyAnalysis=Object.keys(preferences).every(key=>['autoAnalyzeModels','obsEnabled'].includes(key));
     if(!onlyAnalysis)stopDesktopTask();
-    const previous=JSON.stringify([settings.data.voiceEngine,settings.data.voiceReference,settings.data.voiceStyle]);
+    const previous=JSON.stringify([settings.data.voiceEngine,settings.data.voiceReference,settings.data.voiceStyle,settings.data.studioWarmth]);
     const result=settings.save({...preferences,...(silent?{voice:settings.data.voice}:{})});
-    if(!onlyAnalysis){win.webContents.setAudioMuted(silent||!settings.data.voice);if(!settings.data.voice||previous!==JSON.stringify([settings.data.voiceEngine,settings.data.voiceReference,settings.data.voiceStyle]))voice.dispose();voice.start();dock();}
+    if(!onlyAnalysis){win.webContents.setAudioMuted(silent||!settings.data.voice);if(!settings.data.voice||previous!==JSON.stringify([settings.data.voiceEngine,settings.data.voiceReference,settings.data.voiceStyle,settings.data.studioWarmth]))voice.dispose();voice.start();dock();}
     send('settings',{...result,silent,mock});void configureObs();watchModelFolder();drainModelAnalysis();rebuildTray();return result;
   });
   handle('key:set',wrap(async key=>{settings.setKey(key);apiConnection=await brain.checkConnection();send('settings',settings.public());send('status',{connection:apiConnection});fs.writeFileSync(path.join(LOCAL,'connection-check.json'),JSON.stringify(apiConnection));if(!apiConnection.connected)throw new Error(apiConnection.message);send('status',{identityRefresh:true});watchModelFolder();drainModelAnalysis();return {hasKey:true,connected:true};}));
@@ -618,6 +620,51 @@ app.whenReady().then(async()=>{
   handle('look',wrap(async()=>ask('What do you think of what I’m working on? React naturally to one specific thing visible in this screenshot.',true,'look')));
   handle('audio:get-screen-source',wrap(async()=>{const sources=await desktopCapturer.getSources({types:['screen']});return {sourceId:sources[0]?.id||null};}));
   handle('voice:preview',wrap(async()=>{if(silent)return {};const line=phrases.pick('voicePreview');if(!line)throw new Error('Connect DeepSeek to create her voice samples first.');send('reaction',line);voice.speak(line.text,line.emotion);return {};}));
+  handle('voice:list-voices', (engine) => customVoices ? customVoices.listVoices(engine || settings.data.voiceEngine) : []);
+  handle('voice:upload-custom', wrap(async ({ name, audioBase64, filename, transcript }) => {
+    if (!audioBase64) throw new Error('Provide audio file data.');
+    const buffer = Buffer.from(audioBase64, 'base64');
+    const result = customVoices.saveCustomVoice({ name, buffer, transcript, filename });
+    return result;
+  }));
+  handle('voice:pick-and-upload', wrap(async () => {
+    const choice = await dialog.showOpenDialog(settingsWin || win, {
+      title: 'Select Voice Reference Audio',
+      filters: [{ name: 'Audio Files', extensions: ['wav', 'mp3', 'm4a', 'flac', 'ogg'] }],
+      properties: ['openFile']
+    });
+    if (choice.canceled || !choice.filePaths.length) return { canceled: true };
+    const filePath = choice.filePaths[0];
+    const buffer = fs.readFileSync(filePath);
+    const parsed = path.parse(filePath);
+    const result = customVoices.saveCustomVoice({
+      name: parsed.name,
+      buffer,
+      filename: parsed.base
+    });
+    return { ok: true, ...result };
+  }));
+  handle('voice:setup-phonon', wrap(async () => {
+    return new Promise((resolve) => {
+      const script = path.join(runtime.workerRoot, 'app', 'voice', 'setup_phonon.py');
+      const cp = spawn('python', ['-u', script, '--data-dir', DATA], {
+        windowsHide: true,
+        env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' }
+      });
+      let out = '', err = '';
+      cp.stdout.on('data', d => out += d);
+      cp.stderr.on('data', d => err += d);
+      cp.on('close', code => {
+        try {
+          const info = JSON.parse(out.trim().split('\n').pop());
+          resolve({ ok: code === 0, info });
+        } catch {
+          resolve({ ok: code === 0, message: out || err });
+        }
+      });
+      cp.on('error', e => resolve({ ok: false, error: e.message }));
+    });
+  }));
   handle('character:tap',()=>{if(paused||!desktopReady)return {};const emotion=brain.emotions.snapshot().emotion,line=phrases.pick(['angry','sad'].includes(emotion)?emotion:'tap');if(line){send('reaction',line);voice.speak(line.text,line.emotion);}return {};});
   handle('action',action=>{if(action==='quit')app.quit();else if(action==='menu')tray.popUpContextMenu();else if(action==='pause')pause(!paused);else if(action==='mute'&&!silent){settings.save({voice:!settings.data.voice});voice.stop();voice.start();send('settings',settings.public());rebuildTray();}else if(action==='stop'){stopDesktopTask();voice.stop();brain.cancel();}else if(action==='hide'||action==='show'){hidden=false;win.showInactive();win.moveTop();rebuildTray();}else if(action==='clear'){brain.clearHistory();}else if(action==='reset')dock();return {};});
   ipcMain.on('hit',(event,hit,control)=>{if(event.sender===win?.webContents)taskPassThrough(control===true);});

@@ -48,6 +48,7 @@ const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),avatarMeshes=[
 const diagnostics=window.__marcyDiagnostics={avatarLoaded:false,errors:[],frames:0,expressionNames:[]};
 diagnostics.annotateScreenshot=annotateScreenshot;
 let taskListState={items:[],activeId:null,daily:{completed:0,due:0,overdue:0}};
+const settingsKeys=['personality','ambient','ambientScreen','ambientMinutes','typingReactions','voice','voiceEngine','voiceStyle','volume','focusTracking','screenWithChat','desktopControl','scale','model','autoAnalyzeModels','obsEnabled','focusGuard','focusGuardMinutes','focusGuardMode','tasksEnabled'];
 const settingsKeys=['personality','ambient','ambientScreen','ambientMinutes','typingReactions','voice','voiceEngine','voiceStyle','voiceReference','studioWarmth','volume','focusTracking','screenWithChat','desktopControl','scale','model','autoAnalyzeModels','obsEnabled','focusGuard','focusGuardMinutes','focusGuardMode','tasksEnabled'];
 
 function showBubble(text,emotion='neutral',note='',keep=false){
@@ -480,6 +481,7 @@ async function playNext(){
   }
   if(item.engine==='system'){
     const u=new SpeechSynthesisUtterance(item.text);systemUtterance=u;
+    const voices=window.speechSynthesis.getVoices();u.voice=voices.find(v=>/zira|aria|jenny|samantha|female/i.test(v.name))||voices.find(v=>v.lang.startsWith('en'))||null;u.rate=1.04;u.pitch=1.18;u.volume=preferences.volume;
     const voices=window.speechSynthesis.getVoices();
     const femaleVoice=voices.find(v=>/zira|aria|jenny|samantha|female|eva|hazel|susan|catherine|linda|heera|ayumi|haruka|sayaka/i.test(v.name));
     if(!femaleVoice){
@@ -594,6 +596,7 @@ function bindSettings(){
   $('s-obsEnabled').onchange=async()=>{await api.saveSettings({obsEnabled:$('s-obsEnabled').checked});showObsInfo(await api.obsInfo());};
   $('copy-obs-url').onclick=async()=>{const result=await api.copyObsUrl();if(result.ok){showObsInfo(result);$('save-status').textContent='OBS Browser Source link copied.';}else errorMessage(result.error);};
   void api.obsInfo().then(showObsInfo);
+  $('preview-voice').onclick=async()=>{await api.saveSettings({voice:true,voiceEngine:$('s-voiceEngine').value,voiceStyle:$('s-voiceStyle').value,volume:Number($('s-volume').value)});await api.voicePreview();$('save-status').textContent='Preparing a little hello…';};
   $('s-voiceEngine').onchange=async()=>{
     await refreshVoiceProfiles($('s-voiceReference')?.value);
     await api.saveSettings({voiceEngine:$('s-voiceEngine').value,voiceReference:$('s-voiceReference')?.value});
@@ -738,6 +741,7 @@ api.on('audio',item=>{
   if(item.filler&&(poses?.dancing||danceIntent.manual||isUpset(baselineMood)))return;
   if(!item.filler)pauseDanceForConversation();
   if(item.stream){
+    if(item.type==='audio-start'){const entry={streamId:item.id,engine:'pocket',text:item.text,emotion:item.emotion,chunks:[],done:false};speechStreams.set(item.id,entry);audioQueue.push(entry);playNext();}
     if(item.type==='audio-start'){const entry={streamId:item.id,engine:item.engine||'phonon',text:item.text,emotion:item.emotion,chunks:[],done:false};speechStreams.set(item.id,entry);audioQueue.push(entry);playNext();}
     else if(item.type==='audio-chunk'){const entry=speechStreams.get(item.id);if(entry?.pcm)entry.pcm.push(item.data,item.sampleRate);else entry?.chunks.push(item);diagnostics.speechStream={id:item.id,chunks:item.sequence+1,firstAudioMs:item.firstAudioMs};}
     else if(item.type==='audio-done'){const entry=speechStreams.get(item.id);if(entry){entry.done=true;entry.pcm?.end();}}

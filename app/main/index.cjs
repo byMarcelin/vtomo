@@ -38,6 +38,7 @@ if(qaProfile)app.commandLine.appendSwitch('force-renderer-accessibility','comple
 if(qaProfile)app.commandLine.appendSwitch('enable-features','UiaProvider');
 protocol.registerSchemesAsPrivileged([{scheme:'marcy',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true}}]);
 if(!app.requestSingleInstanceLock())app.exit(0);
+let win,settingsWin,tray,settings,brain,voice,helper,editorServer,memory,models,phrases,outfits,obsSource,tasks,focusGuard;
 let win,settingsWin,tray,settings,brain,voice,helper,editorServer,memory,models,phrases,outfits,obsSource,tasks,focusGuard,customVoices;
 let startupPromise=null,startupResult=null,startupGreeting=null,greetingSent=false,presented=false,onboardingActive=false;
 let modelObserver;const modelAnalysis={queue:new Map(),active:null};
@@ -573,8 +574,10 @@ app.whenReady().then(async()=>{
     const {name,onboarded,greeted,avatarPath,...preferences}=patch||{};
     const onlyAnalysis=Object.keys(preferences).every(key=>['autoAnalyzeModels','obsEnabled'].includes(key));
     if(!onlyAnalysis)stopDesktopTask();
+    const previous=JSON.stringify([settings.data.voiceEngine,settings.data.voiceReference,settings.data.voiceStyle]);
     const previous=JSON.stringify([settings.data.voiceEngine,settings.data.voiceReference,settings.data.voiceStyle,settings.data.studioWarmth]);
     const result=settings.save({...preferences,...(silent?{voice:settings.data.voice}:{})});
+    if(!onlyAnalysis){win.webContents.setAudioMuted(silent||!settings.data.voice);if(!settings.data.voice||previous!==JSON.stringify([settings.data.voiceEngine,settings.data.voiceReference,settings.data.voiceStyle]))voice.dispose();voice.start();dock();}
     if(!onlyAnalysis){win.webContents.setAudioMuted(silent||!settings.data.voice);if(!settings.data.voice||previous!==JSON.stringify([settings.data.voiceEngine,settings.data.voiceReference,settings.data.voiceStyle,settings.data.studioWarmth]))voice.dispose();voice.start();dock();}
     send('settings',{...result,silent,mock});void configureObs();watchModelFolder();drainModelAnalysis();rebuildTray();return result;
   });

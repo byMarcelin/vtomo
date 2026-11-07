@@ -1,3 +1,4 @@
+const path=require('node:path');
 const path = require('node:path');
 const fs = require('node:fs');
 
@@ -38,6 +39,8 @@ function syncDevData(sourceRoot, dataDir) {
 }
 
 function runtimePaths({packaged,sourceRoot,resourcesPath,appData,testData}){
+  const data=packaged?(testData||path.join(appData,'Vtomo')):sourceRoot;
+  return {data,local:path.join(data,'.local'),workerRoot:packaged?resourcesPath:sourceRoot,native:packaged?path.join(resourcesPath,'native','Marcy.Native.exe'):path.join(sourceRoot,'native','bin','Marcy.Native.exe')};
   // Unify release and local/dev data folder to path.join(appData, 'Vtomo')
   // so no memories, chats, emotions or custom voices are ever lost!
   const data = testData || (appData ? path.join(appData, 'Vtomo') : sourceRoot);
@@ -51,5 +54,6 @@ function runtimePaths({packaged,sourceRoot,resourcesPath,appData,testData}){
     native: packaged ? path.join(resourcesPath, 'native', 'Marcy.Native.exe') : path.join(sourceRoot, 'native', 'bin', 'Marcy.Native.exe')
   };
 }
+module.exports={runtimePaths};
 
 module.exports = { runtimePaths, syncDevData };

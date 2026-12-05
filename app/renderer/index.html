@@ -18,12 +18,12 @@
     <div id="music-sparks" aria-hidden="true"></div>
   </div>
   <section id="dock" class="dock"><section id="task-dock" hidden aria-label="Your tasks"><div class="task-dock-heading"><strong>Little things to do</strong><span id="task-dock-today"></span></div><div id="task-dock-list"></div><div id="task-dock-note" role="status"></div></section>
-    <div class="identity"><span class="presence"></span><strong id="companion-name"></strong><span id="activity">right here with you</span><button id="settings-button" title="Settings" aria-label="Open settings">⚙</button></div>
+    <div class="identity"><span class="presence"></span><strong id="companion-name"></strong><span id="activity">right here with you</span><span id="mic-status" role="status"></span><button id="settings-button" title="Settings" aria-label="Open settings">⚙</button></div>
     <div class="walk-hint">Point + <kbd>Ctrl+Alt+Space</kbd> · walk &amp; click</div>
     <div id="dance-count" class="dance-count" title="Counts unique dance variations actually played" hidden>Dances used: 0 / 0</div>
     <div class="hover-controls">
       <div class="quick-actions"><button id="look" class="look"><span>◉</span> What do you think?</button><button id="pose" aria-label="Play" title="A little reaction">✧</button><button id="dance-toggle" aria-label="Dancing Mode" title="Dance when you choose">💃</button><button id="mute" aria-label="Toggle voice" title="Toggle voice">♫</button><button id="pause" aria-label="Pause reactions" title="Pause reactions">Ⅱ</button></div>
-      <form id="chat-form"><div class="input-row"><input id="chat-input" type="text" placeholder="Psst… talk to me" maxlength="4000" autocomplete="off" aria-label="Message your companion"><button id="send" type="submit" aria-label="Send message">↑</button></div><label class="screen-toggle"><input id="screen-toggle" type="checkbox" checked><span class="toggle-dot"></span><span>Share screen with this message</span><span class="key-hint">↵</span></label></form>
+      <form id="chat-form"><div class="input-row"><input id="chat-input" type="text" placeholder="Psst… talk to me" maxlength="4000" autocomplete="off" aria-label="Message your companion"><button id="microphone" type="button" title="Hands-free microphone" aria-label="Hands-free microphone" aria-pressed="false">🎙</button><button id="send" type="submit" aria-label="Send message">↑</button></div><label class="screen-toggle"><input id="screen-toggle" type="checkbox" checked><span class="toggle-dot"></span><span>Share screen with this message</span><span class="key-hint">↵</span></label></form>
       <div class="dock-footer"><span id="tracking">Finding your focus</span><span id="wpm">0 WPM</span></div>
     </div>
   </section>
@@ -55,7 +55,6 @@
   <section class="settings-card">
     <div class="card-heading"><span class="card-num">02</span><h2>A voice of her own ♫</h2><span id="voice-status" class="pill">LOCAL VOICE</span></div>
     <div class="setting-row"><div><strong>Let her speak</strong><small>Replies animate her mouth as she talks.</small></div><label class="switch"><input id="s-voice" type="checkbox"><span></span></label></div>
-    <div class="field-grid"><label class="field">Voice engine<select id="s-voiceEngine"><option value="pocket">Pocket TTS · your voice, streamed</option><option value="kokoro">Kokoro 82M · previous voice</option><option value="kitten">Kitten Nano · previous voice</option><option value="system">Fast system voice · instant</option></select></label><label class="field">Her style<select id="s-voiceStyle"><option value="charming">Charming streamer</option><option value="bubbly">Bubbly anime</option><option value="soft">Soft sweetheart</option><option value="sassy">Playful &amp; sassy</option></select></label></div>
     <div class="field-grid">
       <label class="field">Voice engine<select id="s-voiceEngine">
         <option value="phonon">Phonon 31M · ultra-fast, calm &amp; studio warm (Recommended)</option>
@@ -78,7 +77,6 @@
       <div class="setting-row" style="margin-top:0"><div><strong>Studio Warmth Mastering</strong><small>Proximity warmth (250Hz) &amp; softening to remove digital harshness.</small></div><label class="switch"><input id="s-studioWarmth" type="checkbox" checked><span></span></label></div>
     </div>
     <label class="field inline">Volume<input id="s-volume" type="range" min="0" max="1" step="0.05"></label>
-    <p class="help">Windows downloads include Pocket TTS, its English model, and the Alba voice. No Python install or model download is needed. Speech preloads and streams locally on an AVX2-capable CPU. A configured custom Python voice remains supported. Style presets apply to the older voice engines.</p><p class="help voice-credit">Pocket TTS by Kyutai · Alba voice by Alba MacKenna · model and voice: CC BY 4.0. Full notices are included with the app.</p>
 
     <div class="custom-voice-box">
       <div class="custom-voice-header">

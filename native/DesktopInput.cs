@@ -104,7 +104,16 @@ internal static class DesktopInput
                     var text=command.GetProperty("text").GetString()??"";
                     if(text.Length==0||text.Length>4000||text.Any(c=>char.IsControl(c)&&c!='\n'&&c!='\r'&&c!='\t'))return new(false,"Invalid typing text.");
                     bool replace=command.TryGetProperty("replace",out var r)&&r.ValueKind==JsonValueKind.True;
-                    var insertion=replace?text:value.Current.Value+text;if(!attempt.Begin())return null;attempted=true;value.SetValue(insertion);return new(true,"typed in background");
+                    var insertion=replace?text:value.Current.Value+text;if(!attempt.Begin())return null;attempted=true;value.SetValue(insertion);
+                    // Browser accessibility providers can apply SetValue
+                    // asynchronously. Confirm the entire value before reporting
+                    // success or restoring the previously active window.
+                    long deadline=Environment.TickCount64+1500;
+                    do{
+                        if(value.Current.Value==insertion)return new(true,"typed in background");
+                        Thread.Sleep(25);
+                    }while(Environment.TickCount64<deadline&&attempt.Active);
+                    return new(false,"The input did not confirm the full text. Inspect a fresh view before retrying.",true);
                 }
                 if(kind=="click"){
                     if(element.TryGetCurrentPattern(System.Windows.Automation.InvokePattern.Pattern,out var invoke)){if(!attempt.Begin())return null;attempted=true;((System.Windows.Automation.InvokePattern)invoke).Invoke();return new(true,"clicked in background");}
@@ -285,6 +294,7 @@ internal static class DesktopInput
             if(new[]{1,2,4,16,17,18,91,92}.Any(key=>(GetAsyncKeyState(key)&0x8000)!=0)){Reply(id,false,"Waiting for a free input moment.",ticket.Window.ToInt64(),true);return;}
         }
         var originalForeground=GetForegroundWindow();
+        bool keyboardQueued=false;
         try{
         if(new[]{1,2,4,16,17,18,91,92}.Any(key=>(GetAsyncKeyState(key)&0x8000)!=0)){Reply(id,false,"Release the shortcut keys, then try again.");return;}
         if(DryRun){Reply(id,true,"dry-run");return;}
@@ -330,7 +340,23 @@ internal static class DesktopInput
                 if(!Chords.TryGetValue(name,out var chord)){Reply(id,false,"Unsupported keyboard shortcut.");return;}
                 foreach(var key in chord)keys.Add(Key(key));foreach(var key in chord.Reverse())keys.Add(Key(key,true));
             }
-            var batch=keys.ToArray();var sentKeys=SendInput((uint)batch.Length,batch,Marshal.SizeOf<Input>());
+            var batch=keys.ToArray();uint sentKeys=0;
+            // Bound each burst so long Unicode text cannot flood a browser's
+            // input queue. Preserve order and never retry an already sent prefix.
+            for(int offset=0;offset<batch.Length;offset+=64){
+                if(GetAncestor(GetForegroundWindow(),2)!=ticket.Window)break;
+                var burst=batch.Skip(offset).Take(64).ToArray();
+                uint burstSent=SendInput((uint)burst.Length,burst,Marshal.SizeOf<Input>());
+                sentKeys+=burstSent;
+                if(burstSent!=burst.Length)break;
+                if(offset+burst.Length<batch.Length)Thread.Sleep(1);
+            }
+            // SendInput confirms insertion into the system queue, not delivery
+            // to the editor. Restoring another app's focus here can split the
+            // text between windows or discard its tail. Foreground keyboard
+            // input must leave its target active while Windows drains the queue.
+            // Background ValuePattern actions above still preserve user focus.
+            keyboardQueued=sentKeys>0;
             if(sentKeys!=(uint)batch.Length&&kind=="key"){
                 var releases=batch.Where(input=>(input.Union.Keyboard.Flags&2)!=0).ToArray();SendInput((uint)releases.Length,releases,Marshal.SizeOf<Input>());
             }
@@ -357,7 +383,7 @@ internal static class DesktopInput
         }finally{
             if(ticket.Concurrent){
                 GetCursorPos(out var after);if(Math.Abs(after.X-ticket.Point.X)<=3&&Math.Abs(after.Y-ticket.Point.Y)<=3)SetCursorPos(current.X,current.Y);
-                if(originalForeground!=ticket.Window&&GetForegroundWindow()==ticket.Window)SetForegroundWindow(originalForeground);
+                if(!keyboardQueued&&originalForeground!=ticket.Window&&GetForegroundWindow()==ticket.Window)SetForegroundWindow(originalForeground);
                 foreach(var overlay in Overlays)if(IsWindowVisible(overlay))SetWindowPos(overlay,new IntPtr(-1),0,0,0,0,0x0013);
             }
         }

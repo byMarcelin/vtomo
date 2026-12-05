@@ -22,12 +22,51 @@ test('Settings defaults to Phonon TTS with Zoey voice and studio warmth enabled'
     assert.equal(s.data.voiceReference, 'Zoey');
     assert.equal(s.data.studioWarmth, true);
 
+    s.save({ voiceEngine: 'phonon' });
+    assert.equal(s.data.voiceEngine, 'phonon');
+
     s.save({ voiceReference: 'Juniper', studioWarmth: false });
     assert.equal(s.data.voiceReference, 'Juniper');
     assert.equal(s.data.studioWarmth, false);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('a Phonon stream sends its chunks and completion to the single active playback', () => {
+  const vm = require('node:vm');
+  const renderer = fs.readFileSync(path.join(__dirname, '../../app/renderer/index.js'), 'utf8');
+  const start = renderer.indexOf("api.on('audio',item=>{");
+  const end = renderer.indexOf("api.on('mood',", start);
+  assert.ok(start >= 0 && end > start);
+  const speechStreams = new Map(), audioQueue = [], received = [];
+  let handler, starts = 0, completions = 0;
+  vm.runInNewContext(renderer.slice(start, end), {
+    api: { on(channel, callback) { assert.equal(channel, 'audio'); handler = callback; } },
+    isSettings: false, preferences: { voice: true }, booting: false,
+    poses: null, danceIntent: {}, baselineMood: 'neutral', isUpset: () => false,
+    pauseDanceForConversation() {}, speechStreams, audioQueue, diagnostics: {}, audioBusy: false,
+    playNext() {
+      const entry = audioQueue.shift();
+      starts++;
+      entry.pcm = { push(data, rate) { received.push({ data, rate }); }, end() { completions++; } };
+    }
+  });
+  handler({ stream: true, type: 'audio-start', id: 'phonon-1', engine: 'phonon' });
+  handler({ stream: true, type: 'audio-chunk', id: 'phonon-1', data: 'pcm', sampleRate: 24000, sequence: 0 });
+  handler({ stream: true, type: 'audio-done', id: 'phonon-1' });
+  assert.equal(starts, 1);
+  assert.equal(speechStreams.get('phonon-1').engine, 'phonon');
+  assert.deepEqual(received, [{ data: 'pcm', rate: 24000 }]);
+  assert.equal(completions, 1);
+});
+
+test('settings controls have unique IDs and the voice engine includes Phonon', () => {
+  const html = fs.readFileSync(path.join(__dirname, '../../app/renderer/index.html'), 'utf8');
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
+  assert.equal(new Set(ids).size, ids.length, 'duplicate IDs can bind settings to obsolete controls');
+  const engine = html.match(/<select id="s-voiceEngine">([\s\S]*?)<\/select>/);
+  assert.match(engine[1], /value="phonon"/);
 });
 
 test('CustomVoiceManager lists only female voices and saves custom cloned audio and transcripts', () => {

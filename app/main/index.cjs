@@ -13,6 +13,7 @@ const {textOnlyConversation,outfitTopic}=require('./character.cjs');
 const {OutfitChanger}=require('./outfit-change.cjs');
 const {MemoryManager}=require('./memory.cjs');
 const {Voice}=require('./voice.cjs');
+const {Whisper}=require('./whisper.cjs');
 const {CustomVoiceManager}=require('./custom-voices.cjs');
 const {PhraseBook}=require('./phrases.cjs');
 const {ModelLibrary}=require('./models.cjs');
@@ -27,6 +28,7 @@ const ROOT=path.resolve(__dirname,'../..');
 const {runtimePaths}=require('./runtime-paths.cjs');
 const runtime=runtimePaths({packaged:app.isPackaged,sourceRoot:ROOT,resourcesPath:process.resourcesPath,appData:app.getPath('appData'),testData:process.argv.includes('--package-check')?process.env.VTOMO_TEST_DATA_DIR:undefined});
 const DATA=runtime.data,LOCAL=runtime.local;
+const whisper=new Whisper(path.join(app.isPackaged?LOCAL:path.join(ROOT,'.local'),'whisper'));
 fs.mkdirSync(LOCAL,{recursive:true});
 const qaProfile=process.argv.some(arg=>['--task-ui-check','--ui-check','--package-check','--obs-check','--smoke-test','--pose-check','--standing-check','--walk-check','--arm-check','--wardrobe-check','--peek-check','--input-check','--agent-check','--interaction-check','--learning-check','--api-check','--onboarding-check','--personality-check'].includes(arg));
 app.setPath('userData',path.join(LOCAL,qaProfile?'qa-electron':'electron'));
@@ -38,7 +40,6 @@ if(qaProfile)app.commandLine.appendSwitch('force-renderer-accessibility','comple
 if(qaProfile)app.commandLine.appendSwitch('enable-features','UiaProvider');
 protocol.registerSchemesAsPrivileged([{scheme:'marcy',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true}}]);
 if(!app.requestSingleInstanceLock())app.exit(0);
-let win,settingsWin,tray,settings,brain,voice,helper,editorServer,memory,models,phrases,outfits,obsSource,tasks,focusGuard;
 let win,settingsWin,tray,settings,brain,voice,helper,editorServer,memory,models,phrases,outfits,obsSource,tasks,focusGuard,customVoices;
 let startupPromise=null,startupResult=null,startupGreeting=null,greetingSent=false,presented=false,onboardingActive=false;
 let modelObserver;const modelAnalysis={queue:new Map(),active:null};
@@ -253,7 +254,8 @@ function createOverlay(){
   if(silent || !settings.data.voice)win.webContents.setAudioMuted(true);
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   win.webContents.on('will-navigate',(event,url)=>{if(!url.startsWith('marcy://app/'))event.preventDefault();});
-  win.webContents.on('render-process-gone',(_e,d)=>fs.appendFileSync(path.join(LOCAL,'app.log'),JSON.stringify(d)+'\n'));
+  win.webContents.on('render-process-gone',(_e,d)=>{whisper.stop();fs.appendFileSync(path.join(LOCAL,'app.log'),JSON.stringify(d)+'\n');});
+  win.once('closed',()=>whisper.stop());
   win.webContents.on('console-message',event=>{if(event.level==='error'||event.level>=2)fs.appendFileSync(path.join(LOCAL,'renderer.log'),event.message+'\n');});
   win.once('ready-to-show',()=>{if(onboardingActive)win.show();else{dock();if(!poseCheck)win.showInactive();}});
   win.on('close',event=>{if(onboardingActive&&!quitting){quitting=true;app.quit();return;}if(!quitting){event.preventDefault();win.showInactive();}});
@@ -500,7 +502,7 @@ app.whenReady().then(async()=>{
     if(fs.existsSync(legacy))try{settings.save({avatarPath:models.import([legacy])[0]});}catch{}
   }
   protocol.handle('marcy',request=>{
-    const url=new URL(request.url),map={'/index.html':['dist/index.html','text/html'],'/style.css':['dist/style.css','text/css'],'/renderer.js':['dist/renderer.js','text/javascript']};
+    const url=new URL(request.url),map={'/index.html':['dist/index.html','text/html'],'/style.css':['dist/style.css','text/css'],'/renderer.js':['dist/renderer.js','text/javascript'],'/mic-worklet.js':['dist/mic-worklet.js','text/javascript']};
     if(url.host!=='app')return new Response('Not found',{status:404});
     if(url.pathname==='/avatar.vrm'||url.pathname==='/model-preview'){
       try{const file=models.resolve(url.pathname==='/avatar.vrm'?settings.data.avatarPath:url.searchParams.get('file'));return new Response(fs.readFileSync(file),{headers:{'Content-Type':'model/gltf-binary','Cache-Control':'no-store'}});}catch{return new Response('Model not found',{status:404});}
@@ -574,10 +576,8 @@ app.whenReady().then(async()=>{
     const {name,onboarded,greeted,avatarPath,...preferences}=patch||{};
     const onlyAnalysis=Object.keys(preferences).every(key=>['autoAnalyzeModels','obsEnabled'].includes(key));
     if(!onlyAnalysis)stopDesktopTask();
-    const previous=JSON.stringify([settings.data.voiceEngine,settings.data.voiceReference,settings.data.voiceStyle]);
     const previous=JSON.stringify([settings.data.voiceEngine,settings.data.voiceReference,settings.data.voiceStyle,settings.data.studioWarmth]);
     const result=settings.save({...preferences,...(silent?{voice:settings.data.voice}:{})});
-    if(!onlyAnalysis){win.webContents.setAudioMuted(silent||!settings.data.voice);if(!settings.data.voice||previous!==JSON.stringify([settings.data.voiceEngine,settings.data.voiceReference,settings.data.voiceStyle]))voice.dispose();voice.start();dock();}
     if(!onlyAnalysis){win.webContents.setAudioMuted(silent||!settings.data.voice);if(!settings.data.voice||previous!==JSON.stringify([settings.data.voiceEngine,settings.data.voiceReference,settings.data.voiceStyle,settings.data.studioWarmth]))voice.dispose();voice.start();dock();}
     send('settings',{...result,silent,mock});void configureObs();watchModelFolder();drainModelAnalysis();rebuildTray();return result;
   });
@@ -620,6 +620,9 @@ app.whenReady().then(async()=>{
     settings.save(patch);app.setName(settings.data.name);win.setTitle(settings.data.name+' — Desktop companion');voice.start();startupPromise=null;startupResult=null;send('settings',{...settings.public(),silent,mock});rebuildTray();return {name:settings.data.name,settings:settings.public()};
   }));
   handle('chat',wrap(async({text,withScreen}={})=>{if(typeof text!=='string'||!text.trim())throw new Error('Type a message first.');return ask(text.slice(0,4000),!!withScreen);}));
+  handle('mic:prepare',async()=>{try{await whisper.start();return {ok:true};}catch(error){return {ok:false,error:error.message};}});
+  handle('mic:stop',()=>whisper.stop());
+  handle('mic:transcribe',async audio=>{try{return {ok:true,text:await whisper.transcribe(audio)};}catch(error){return {ok:false,error:error.message};}});
   handle('look',wrap(async()=>ask('What do you think of what I’m working on? React naturally to one specific thing visible in this screenshot.',true,'look')));
   handle('audio:get-screen-source',wrap(async()=>{const sources=await desktopCapturer.getSources({types:['screen']});return {sourceId:sources[0]?.id||null};}));
   handle('voice:preview',wrap(async()=>{if(silent)return {};const line=phrases.pick('voicePreview');if(!line)throw new Error('Connect DeepSeek to create her voice samples first.');send('reaction',line);voice.speak(line.text,line.emotion);return {};}));
@@ -996,4 +999,4 @@ app.whenReady().then(async()=>{
 });
 app.on('second-instance',()=>{if(win){hidden=false;win.showInactive();rebuildTray();}});
 app.on('window-all-closed',()=>{});
-app.on('before-quit',()=>{quitting=true;void obsSource?.stop();modelObserver?.close();clearTimeout(modelAnalysis.active?.timer);stopDesktopTask();clearInterval(agentMonitor);voice?.dispose();helper?.kill();editorServer?.close();globalShortcut.unregisterAll();});
+app.on('before-quit',()=>{quitting=true;whisper.stop();void obsSource?.stop();modelObserver?.close();clearTimeout(modelAnalysis.active?.timer);stopDesktopTask();clearInterval(agentMonitor);voice?.dispose();helper?.kill();editorServer?.close();globalShortcut.unregisterAll();});

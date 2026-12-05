@@ -1,5 +1,6 @@
 const {DesktopTask}=require('./desktop-task.cjs');
 const {isDesktopRequest}=require('./app-guides.cjs');
+const {textOnlyConversation}=require('./character.cjs');
 const redundantPermission=decision=>{
   const message=`${decision.reply?.text||''} ${decision.progress?.evidence||''}`;
   if(/\b(admin|administrator|UAC|password|credential|elevation|security prompt|access denied)\b/i.test(message))return false;
@@ -14,7 +15,8 @@ class DesktopAgent {
   cancel(){this.epoch++;this.abort?.abort();this.running=false;if(this.record.value?.status==='working')this.record.finish('paused');this.state({active:false});this.release();}
   async start(text,{withScreen=true,enabled=true,previous=null}={}){
     this.cancel();const epoch=this.epoch,abort=this.abort=new AbortController();let snapshot=null;
-    if(withScreen){try{snapshot=await this.capture();}catch{}}
+    if(withScreen&&!textOnlyConversation(text))snapshot=await this.capture();
+    if(epoch!==this.epoch)return {reply:{text:'Task stopped.',emotion:'neutral'}};
     let first=await this.decide({text,snapshot,allowDesktop:enabled&&!!snapshot,...(previous?{task:{...previous,updates:[...(previous.updates||[]),text],step:0}}:{})});
     if(epoch!==this.epoch)return {reply:{text:'Task stopped.',emotion:'neutral'}};
     const requested=!!previous||!first.taskResult&&(isDesktopRequest(text)||!!first.action);

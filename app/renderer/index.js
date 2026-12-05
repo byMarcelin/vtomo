@@ -7,6 +7,7 @@ import { MusicMode } from './music-mode.js';
 import { HandReach } from './hand-reach.js';
 import { InteractionShape } from './interaction-shape.js';
 import { PcmSpeech } from './pcm-speech.js';
+import { listenToMicrophone, SpeechDetector } from './microphone.js';
 import { MagicGrip } from './magic-grip.js';
 import { annotateScreenshot } from './screenshot-grid.js';
 import {onboard} from './onboarding.js';
@@ -48,7 +49,6 @@ const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),avatarMeshes=[
 const diagnostics=window.__marcyDiagnostics={avatarLoaded:false,errors:[],frames:0,expressionNames:[]};
 diagnostics.annotateScreenshot=annotateScreenshot;
 let taskListState={items:[],activeId:null,daily:{completed:0,due:0,overdue:0}};
-const settingsKeys=['personality','ambient','ambientScreen','ambientMinutes','typingReactions','voice','voiceEngine','voiceStyle','volume','focusTracking','screenWithChat','desktopControl','scale','model','autoAnalyzeModels','obsEnabled','focusGuard','focusGuardMinutes','focusGuardMode','tasksEnabled'];
 const settingsKeys=['personality','ambient','ambientScreen','ambientMinutes','typingReactions','voice','voiceEngine','voiceStyle','voiceReference','studioWarmth','volume','focusTracking','screenWithChat','desktopControl','scale','model','autoAnalyzeModels','obsEnabled','focusGuard','focusGuardMinutes','focusGuardMode','tasksEnabled'];
 
 function showBubble(text,emotion='neutral',note='',keep=false){
@@ -84,7 +84,20 @@ function showObsInfo(info){
   $('obs-source-url').value=info.url||'';$('copy-obs-url').disabled=!info.url;
   $('obs-source-help').textContent=info.error||(!info.enabled?'Enable this to get your local Browser Source link.':`In OBS: add Browser Source, paste this link, and set ${info.width} × ${info.height}. Transparent character only · ${info.clients} connected. Use Application Audio Capture for the voice.`);
 }
-function setBusy(value){thinking=value;document.body.classList.toggle('busy',value);$('send').disabled=value;$('look').disabled=value;if(value)setMood('thinking',45000);}
+let micSending=false,speechGenerating=false;
+function setBusy(value){thinking=value;document.body.classList.toggle('busy',value);$('send').disabled=value||micSending;$('look').disabled=value||micSending;if(value)setMood('thinking',45000);}
+
+async function sendChat(text){
+  const withScreen=$('screen-toggle').checked;
+  pauseDanceForConversation();
+  setBusy(true);
+  $('speech-note').textContent=withScreen?'Sharing one screenshot':'Thinking';
+  try{
+    const result=await api.chat({text,withScreen});
+    if(result.ok===false)errorMessage(result.error);
+  }catch(error){errorMessage(error.message);}
+  finally{setBusy(false);}
+}
 
 async function prepareAvatarRig(url){
   const loader=new GLTFLoader();loader.register(parser=>new VRMLoaderPlugin(parser));const gltf=await loader.loadAsync(url),model=gltf.userData.vrm;
@@ -481,7 +494,6 @@ async function playNext(){
   }
   if(item.engine==='system'){
     const u=new SpeechSynthesisUtterance(item.text);systemUtterance=u;
-    const voices=window.speechSynthesis.getVoices();u.voice=voices.find(v=>/zira|aria|jenny|samantha|female/i.test(v.name))||voices.find(v=>v.lang.startsWith('en'))||null;u.rate=1.04;u.pitch=1.18;u.volume=preferences.volume;
     const voices=window.speechSynthesis.getVoices();
     const femaleVoice=voices.find(v=>/zira|aria|jenny|samantha|female|eva|hazel|susan|catherine|linda|heera|ayumi|haruka|sayaka/i.test(v.name));
     if(!femaleVoice){
@@ -518,8 +530,86 @@ function bindOverlay(){
   $('chat-input').addEventListener('focus',()=>{pinned=true;expand(true);api.hit(true);});
   $('chat-input').addEventListener('blur',()=>{pinned=false;if(!hover)expand(false);});
   $('chat-input').addEventListener('keydown',e=>{if(e.key==='Escape'){pinned=false;$('chat-input').blur();expand(false);api.hit(false);}});
-  $('chat-form').addEventListener('submit',async e=>{e.preventDefault();const text=$('chat-input').value.trim();if(!text||thinking)return;$('chat-input').value='';pauseDanceForConversation();setBusy(true);$('speech-note').textContent=$('screen-toggle').checked?'Sharing one screenshot':'Thinking';try{const result=await api.chat({text,withScreen:$('screen-toggle').checked});if(result.ok===false)errorMessage(result.error);}catch(error){errorMessage(error.message);}finally{setBusy(false);}});
-  $('look').onclick=async()=>{if(thinking)return;pauseDanceForConversation();setBusy(true);$('speech-note').textContent='Sharing one screenshot';try{await api.look();}catch(error){errorMessage(error.message);}finally{setBusy(false);}};
+  $('chat-form').addEventListener('submit',e=>{
+    e.preventDefault();
+    const text=$('chat-input').value.trim();
+    if(!text||thinking||micSending)return;
+    $('chat-input').value='';
+    void sendChat(text);
+  });
+  const mic=$('microphone');
+  let listening=null;
+  function showMicStatus(status){
+    if($('mic-status').textContent!==status)$('mic-status').textContent=status;
+    mic.classList.toggle('recording',status==='Hearing you');
+  }
+  function stopListening(){
+    const session=listening;
+    listening=null;
+    session?.close?.();
+    mic.setAttribute('aria-pressed','false');
+    showMicStatus('');
+    void api.stopMic().catch(()=>{});
+  }
+  mic.onclick=async()=>{
+    if(listening){stopListening();return;}
+    const session={detector:new SpeechDetector()};
+    listening=session;
+    mic.setAttribute('aria-pressed','true');
+    showMicStatus('Starting mic');
+    try{
+      const ready=await api.prepareMic();
+      if(listening!==session)return;
+      if(!ready.ok)throw new Error(ready.error);
+      session.close=await listenToMicrophone(frame=>{
+        if(listening!==session||micSending)return;
+        if(thinking||speechGenerating||audioBusy||performance.now()-lastSpeechEndedAt<350){
+          session.detector.reset();
+          showMicStatus('Mic paused');
+          return;
+        }
+        const pcm=session.detector.push(frame);
+        if(pcm){
+          micSending=true;
+          setBusy(thinking);
+          showMicStatus('Transcribing');
+          void submitSpeech(session,pcm);
+        }else{
+          showMicStatus(session.detector.recording?'Hearing you':'Listening');
+        }
+      },()=>{
+        if(listening!==session)return;
+        stopListening();
+        errorMessage('The microphone disconnected.');
+      });
+      if(listening!==session)session.close();
+    }catch(error){
+      if(listening!==session)return;
+      stopListening();
+      errorMessage(error.name==='NotAllowedError'?'Allow microphone access in Windows settings and try again.':error.message);
+    }
+  };
+  async function submitSpeech(session,pcm){
+    try{
+      const result=await api.transcribeMic(pcm);
+      if(listening!==session)return;
+      if(!result.ok)throw new Error(result.error);
+      if(result.text){
+        showMicStatus('Mic paused');
+        await sendChat(result.text);
+      }
+    }catch(error){
+      if(listening===session){
+        stopListening();
+        errorMessage(error.message);
+      }
+    }finally{
+      micSending=false;
+      setBusy(thinking);
+    }
+  }
+  window.addEventListener('pagehide',stopListening,{once:true});
+  $('look').onclick=async()=>{if(thinking||micSending)return;pauseDanceForConversation();setBusy(true);$('speech-note').textContent='Sharing one screenshot';try{await api.look();}catch(error){errorMessage(error.message);}finally{setBusy(false);}};
   $('settings-button').onclick=()=>api.openSettings();$('mute').onclick=()=>api.action('mute');$('pause').onclick=()=>api.action('pause');$('stop').onclick=()=>{api.action('stop');stopAudio();$('speech').classList.add('hidden');};
   $('task-stop').onclick=()=>api.action('stop');
   $('pose').onclick=interact;
@@ -596,7 +686,6 @@ function bindSettings(){
   $('s-obsEnabled').onchange=async()=>{await api.saveSettings({obsEnabled:$('s-obsEnabled').checked});showObsInfo(await api.obsInfo());};
   $('copy-obs-url').onclick=async()=>{const result=await api.copyObsUrl();if(result.ok){showObsInfo(result);$('save-status').textContent='OBS Browser Source link copied.';}else errorMessage(result.error);};
   void api.obsInfo().then(showObsInfo);
-  $('preview-voice').onclick=async()=>{await api.saveSettings({voice:true,voiceEngine:$('s-voiceEngine').value,voiceStyle:$('s-voiceStyle').value,volume:Number($('s-volume').value)});await api.voicePreview();$('save-status').textContent='Preparing a little hello…';};
   $('s-voiceEngine').onchange=async()=>{
     await refreshVoiceProfiles($('s-voiceReference')?.value);
     await api.saveSettings({voiceEngine:$('s-voiceEngine').value,voiceReference:$('s-voiceReference')?.value});
@@ -735,13 +824,12 @@ api.on('model-analysis',data=>{
 api.on('obs-demand',data=>{if(!isSettings){obsExporter.demand(data);diagnostics.obsDemand=data;}});
 api.on('settings',updatePreferences);
 api.on('error',({message})=>errorMessage(message));
-api.on('stop-audio',stopAudio);
+api.on('stop-audio',options=>{if(!options?.keepQueue)speechGenerating=false;stopAudio(options);});
 api.on('audio',item=>{
   if(isSettings||!preferences.voice||booting)return;
   if(item.filler&&(poses?.dancing||danceIntent.manual||isUpset(baselineMood)))return;
   if(!item.filler)pauseDanceForConversation();
   if(item.stream){
-    if(item.type==='audio-start'){const entry={streamId:item.id,engine:'pocket',text:item.text,emotion:item.emotion,chunks:[],done:false};speechStreams.set(item.id,entry);audioQueue.push(entry);playNext();}
     if(item.type==='audio-start'){const entry={streamId:item.id,engine:item.engine||'phonon',text:item.text,emotion:item.emotion,chunks:[],done:false};speechStreams.set(item.id,entry);audioQueue.push(entry);playNext();}
     else if(item.type==='audio-chunk'){const entry=speechStreams.get(item.id);if(entry?.pcm)entry.pcm.push(item.data,item.sampleRate);else entry?.chunks.push(item);diagnostics.speechStream={id:item.id,chunks:item.sequence+1,firstAudioMs:item.firstAudioMs};}
     else if(item.type==='audio-done'){const entry=speechStreams.get(item.id);if(entry){entry.done=true;entry.pcm?.end();}}
@@ -808,6 +896,7 @@ api.on('status',data=>{
   if(data.thinking!==undefined)setBusy(data.thinking);
   if(data.openChat){pinned=true;expand(true);$('chat-input').focus();}
   if(data.paused!==undefined){document.body.classList.toggle('paused',data.paused);$('activity').textContent=data.paused?'taking a little breather':'right here with you';$('pause').textContent=data.paused?'▷':'Ⅱ';}
+  if(data.speech)speechGenerating=data.speech==='generating';
   if(data.speech==='generating')$('speech-note').textContent=voiceState==='loading'?'Her local voice is warming up…':'Preparing her local voice…';
   if(data.speech==='failed')$('speech-note').textContent=data.message;
   if(data.speech==='idle'&&lastReply)$('speech-note').textContent='';

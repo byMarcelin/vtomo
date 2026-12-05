@@ -165,3 +165,5 @@ body.settings{overflow-anchor:none}.task-add-fields{display:flex;gap:9px;flex-wr
 .custom-voice-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .custom-voice-actions .file-label{font-size:10px;color:#cbb5cc;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .primary-accent{background:#ba93c2!important;color:#281b30!important;font-weight:600}
+.input-row #microphone{background:#2b293b;color:#e4d7f6;font-size:14px}.input-row #microphone.recording{background:#f0baca;color:#2b203b}
+#mic-status{color:var(--pink);font-size:10px;white-space:nowrap}#mic-status:empty{display:none}.input-row #microphone[aria-pressed="true"]:not(.recording){color:var(--pink);box-shadow:inset 0 0 0 1px var(--pink)}

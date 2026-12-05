@@ -40,8 +40,11 @@ internal static class Program
 
     [STAThread] static void Main(string[] args)
     {
+        Console.InputEncoding=new UTF8Encoding(false);
+        Console.OutputEncoding=new UTF8Encoding(false);
         SetProcessDpiAwarenessContext(new IntPtr(-4));
         if(args.Contains("--click-probe")){ClickProbe.Run();return;}
+        if(args.Contains("--typing-probe")){TypingProbe.Run();return;}
         if(args.Contains("--shared-input-probe")){SharedInputProbe.Run();return;}
         if(args.Contains("--learning-probe")){SharedInputProbe.RunLearning();return;}
         AudioMonitor.Start();

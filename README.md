@@ -101,6 +101,18 @@ The worker preloads locally, streams speech, and caches repeated phrases. System
 
 </details>
 
+## Talk to your companion
+
+Run this from the source checkout to install the local Whisper runtime and its fast English model (about 75 MB).
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup-whisper.ps1
+```
+
+For an installed or portable build with the mic button, pass `-InstallDirectory "$env:APPDATA\Vtomo\.local\whisper"` from PowerShell when running the setup script.
+
+Open the companion chat and click the microphone once to turn on hands-free listening. Speak in English, then pause to send. Vtomo listens again after her reply. Click the microphone again to turn listening off. Whisper stays loaded while listening is on and transcribes speech on your PC. The chat’s screen-sharing checkbox applies to spoken and typed messages.
+
 ## Bring them on stream
 
 1. Open **Settings → OBS Browser Source** and enable it.

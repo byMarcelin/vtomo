@@ -13,6 +13,15 @@ test('an unavailable screenshot still allows a text greeting without enabling ac
   const agent=new DesktopAgent({capture:async()=>{throw Error('capture unavailable');},decide:async input=>{assert.equal(input.snapshot,null);assert.equal(input.allowDesktop,false);return turn(null,'Hey, good to see you.');},execute:async()=>actions++,release:()=>{},say:r=>messages.push(r.text),state:()=>{}});
   await agent.start('hi',{withScreen:true});assert.equal(actions,0);assert.deepEqual(messages,['Hey, good to see you.']);
 });
+test('an explicit screen request reports capture failure before contacting the chat model',async()=>{
+  const agent=new DesktopAgent({
+    capture:async()=>{throw new Error('Screen capture unavailable.');},
+    decide:async()=>assert.fail('A failed screen request must not become plain chat.'),
+    execute:async()=>assert.fail('No input can run without a screenshot.'),
+    release:()=>{},say:()=>{},state:()=>{}
+  });
+  await assert.rejects(agent.start('Can you see my screen?',{withScreen:true}),/Screen capture unavailable/);
+});
 test('targeted typing is the first action and a fresh screenshot precedes the save click',async()=>{
   const actions=[],snapshots=[],messages=[];let text='',saved=false;
   const agent=new DesktopAgent({
